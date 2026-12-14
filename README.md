@@ -11,7 +11,7 @@ melanggar aturan spam. Video AI template / foto diam juga kena sanksi TikTok Sho
 
 ## Pasang di Mac
 1. Download ZIP repo ini, buka (unzip).
-2. Klik dua kali `Afiliasi.command` (pertama kali: klik kanan → Open).
+2. Klik kanan `Afiliasi.command` → Open. Kalau macOS memblokir ("unidentified developer"): System Settings → Privacy & Security → Open Anyway.
 3. Dashboard terbuka di http://127.0.0.1:8010. Lain kali klik ikon **Afiliasi** di Desktop.
 
 Data kamu (pengaturan, database, video jadi) ada di `~/Afiliasi`. Kalau Klipin sudah terpasang, ffmpeg-nya dipakai ulang.
