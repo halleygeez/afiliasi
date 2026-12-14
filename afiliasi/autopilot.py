@@ -18,7 +18,7 @@ ANGLE_ORDER = ["masalah", "demo", "harga", "jujur", "unboxing"]
 status = {"last": "", "when": ""}
 
 # Daily ideas written by a scheduled Claude Code run into the GitHub repo (ide/latest.json).
-IDEAS_URL = "https://raw.githubusercontent.com/halleygeez/afiliasi/main/ide/latest.json"
+IDEAS_URL = "https://raw.githubusercontent.com/halleygeez/afiliasi/HEAD/ide/latest.json"
 
 
 def _log(msg: str) -> None:

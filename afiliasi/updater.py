@@ -14,7 +14,7 @@ from pathlib import Path
 from .config import HOME, ROOT
 
 REPO = "halleygeez/afiliasi"
-BRANCH = "main"
+BRANCH = "HEAD"  # the repo's default branch
 KEEP = {"config.toml", "data", "tools", ".venv", "venv", ".git"}
 
 
@@ -65,7 +65,7 @@ def update_available() -> tuple[bool, str | None, str]:
 
 def apply_update() -> None:
     """Download the latest code and copy it over this folder (keeps config, data and tools)."""
-    data = _get(f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}", 120)
+    data = _get(f"https://codeload.github.com/{REPO}/zip/{BRANCH}", 120)
     old_req = (ROOT / "requirements.txt").read_bytes() if (ROOT / "requirements.txt").exists() else b""
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         top = z.namelist()[0].split("/")[0]
