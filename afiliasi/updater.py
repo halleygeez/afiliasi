@@ -7,6 +7,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -40,7 +41,7 @@ def local_version() -> str:
 def remote_version() -> tuple[str | None, str]:
     """(version, error message)."""
     try:
-        return _get(f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/VERSION", 10).decode().strip(), ""
+        return _get(f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/VERSION?t={int(time.time())}", 10).decode().strip(), ""
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None, "Repo GitHub masih private, jadi Afiliasi tidak bisa cek update sendiri."
