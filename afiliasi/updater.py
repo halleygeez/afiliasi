@@ -41,6 +41,13 @@ def local_version() -> str:
 def remote_version() -> tuple[str | None, str]:
     """(version, error message)."""
     try:
+        try:  # GitHub API is not cached (raw.githubusercontent.com can lag ~5 minutes behind a push)
+            req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/contents/VERSION",
+                                         headers={"User-Agent": "afiliasi-updater", "Accept": "application/vnd.github.raw"})
+            with urllib.request.urlopen(req, timeout=10, context=_ctx()) as r:
+                return r.read().decode().strip(), ""
+        except Exception:  # noqa: BLE001
+            pass
         return _get(f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/VERSION?t={int(time.time())}", 10).decode().strip(), ""
     except urllib.error.HTTPError as e:
         if e.code == 404:
