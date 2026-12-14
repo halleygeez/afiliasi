@@ -17,6 +17,10 @@ def submit(video_id: int, clips: list[Path]) -> None:
     _q.put((video_id, clips))
 
 
+def busy() -> bool:
+    return not _q.empty() or bool(db.one("SELECT id FROM videos WHERE status IN ('antri','proses')"))
+
+
 def _loop() -> None:
     while True:
         vid, clips = _q.get()

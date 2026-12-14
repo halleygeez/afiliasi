@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Autopilot</h2>
+  <p>Setiap hari Autopilot: {% if cc %}(1) menyuruh <b>Claude Code</b> riset produk viral di web, {% endif %}(2) memilih produk dengan skor terbaik yang punya foto,
+  (3) menulis naskah, (4) membuat video Full AI, (5) menaruhnya di <a href="/siap">Siap Upload</a>. Yang tersisa untukmu: upload + pasang keranjang + nyalakan label AI.</p>
+  <p class="muted">Afiliasi harus terbuka (boleh di-minimize) dan Mac tidak sleep supaya Autopilot jalan.</p>
+  {% if ap.last %}<p><b>Status ({{ ap.when }}):</b> {{ ap.last }}</p>{% endif %}
+  <form method="post" action="/autopilot">
+    <label><input type="radio" name="enabled" value="1" {% if a.enabled == "1" %}checked{% endif %}> Nyala</label>
+    <label><input type="radio" name="enabled" value="0" {% if a.enabled != "1" %}checked{% endif %}> Mati</label>
+    <div class="two">
+      <label>Video per hari <input name="videos_per_day" value="{{ a.videos_per_day }}" style="width:100%"></label>
+      <label>Mulai jam <input name="start_hour" value="{{ a.start_hour }}" style="width:100%"></label>
+    </div>
+    <label>Cara buat video
+      <select name="engine" style="width:100%">
+        <option value="gratis" {% if a.engine == "gratis" %}selected{% endif %}>Gratis: foto produk dibuat bergerak (lebih cocok untuk Shopee Video)</option>
+        <option value="higgsfield" {% if a.engine == "higgsfield" %}selected{% endif %} {% if not hf %}disabled{% endif %}>Higgsfield: klip AI realistis (berbayar){% if not hf %} - isi kunci di Pengaturan{% endif %}</option>
+      </select></label>
+    <label><input type="checkbox" name="claude_research" value="1" {% if a.claude_research == "1" %}checked{% endif %} {% if not cc %}disabled{% endif %}>
+      Riset produk viral pakai Claude Code setiap hari {% if not cc %}<span class="muted">(pasang Claude Code dulu, lihat Pengaturan)</span>{% endif %}</label>
+    <label>Niche / tema riset <input name="niche" value="{{ a.niche }}" placeholder="contoh: perlengkapan rumah, dapur, dan persiapan Ramadan" style="width:100%"></label>
+    <p><button>Simpan</button></p>
+  </form>
+  <p class="muted">Saran aman: maksimal 2-3 video per hari per akun. Video AI wajib dilabeli AI saat upload.</p>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Jalankan sekarang</h3>
+  <div class="row">
+    <form method="post" action="/autopilot/sekarang"><button>Buat 1 video sekarang</button></form>
+    <form method="post" action="/autopilot/riset"><button class="ghost" {% if not cc or researching %}disabled{% endif %}>{{ "Claude sedang riset..." if researching else "Riset produk dengan Claude sekarang" }}</button></form>
+  </div>
+  <details style="margin-top:10px"><summary class="muted">Import file ide produk (JSON dari Claude)</summary>
+  <form method="post" action="/autopilot/ide" enctype="multipart/form-data" class="row" style="margin-top:8px">
+    <input type="file" name="file" accept=".json,application/json" required><button class="ghost">Import</button></form></details>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Video Autopilot terakhir</h3>
+  {% if not recent %}<p class="muted">Belum ada.</p>{% endif %}
+  <table>{% for v in recent %}<tr><td>{{ v.pname }}</td><td><span class="pill {{ 'done' if v.status in ['siap','diposting'] else ('error' if v.status=='gagal' else 'running') }}">{{ v.status }}</span> {{ v.kind }}</td>
+    <td class="muted">{{ v.stage if v.status in ['antri','proses'] else (v.error or '') }}</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

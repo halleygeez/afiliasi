@@ -25,6 +25,7 @@ DEFAULTS: dict = {
     # auto = Gemini if a key is set, else Groq if a key is set, else Ollama if running, else templates.
     "ai": {
         "engine": "auto",
+        "use_claude": "1",  # auto: use Claude Code first if it is installed on this Mac
         "gemini_key": "",
         "gemini_model": "gemini-flash-latest",
         "groq_key": "",
@@ -51,6 +52,23 @@ DEFAULTS: dict = {
         "hook_size": 78,
         "hook_seconds": 3.0,
         "fonts_dir": "",
+    },
+    # Full-AI videos from product photos (no recording).
+    # engine: higgsfield (paid API, realistic) | gratis (free zoom/pan over photos)
+    "higgsfield": {
+        "key": "",  # "API_KEY:API_SECRET" from cloud.higgsfield.ai
+        "model": "kling-video/v2.5-turbo/standard/image-to-video",
+        "clips_per_video": 3,
+        "clip_seconds": 5,
+    },
+    # Autopilot: every day, pick the best products and make videos by itself.
+    "autopilot": {
+        "enabled": "0",
+        "videos_per_day": "2",
+        "engine": "gratis",  # higgsfield | gratis
+        "start_hour": "8",
+        "claude_research": "1",  # once a day, let Claude Code search the web for trending products
+        "niche": "",  # e.g. "perlengkapan rumah dan dapur"
     },
     # Shopee Affiliate Open API (only after your Shopee Affiliate account is approved).
     "shopee": {

@@ -5,6 +5,10 @@
 <div class="card">
   <h2 style="margin-top:0">Penulis naskah (AI gratis)</h2>
   <p>Sekarang dipakai: <b>{{ engine }}</b>. Tanpa kunci, naskah dibuat dari template (tetap jalan, tapi kurang variatif).</p>
+  <label><input type="checkbox" name="use_claude" value="1" {% if c.ai.use_claude == "1" %}checked{% endif %}> Pakai <b>Claude Code</b> kalau terpasang di Mac ini
+    {% if cc %}<span class="pill done">terpasang</span>{% else %}<span class="pill error">belum terpasang</span>{% endif %}</label>
+  {% if not cc %}<p class="muted">Cara pasang: buka aplikasi Terminal, tempel <code>curl -fsSL https://claude.ai/install.sh | bash</code>, tekan Enter.
+    Setelah selesai ketik <code>claude</code>, tekan Enter, lalu login. Kemudian tutup dan buka lagi Afiliasi. Memakai kuota paket Claude kamu.</p>{% endif %}
   <label>Kunci Gemini <span class="muted">(gratis: buka aistudio.google.com → Get API key → salin, tempel di sini)</span>
     <input name="gemini_key" value="{{ '••••' if c.ai.gemini_key else '' }}" style="width:100%" autocomplete="off"></label>
   <label>Kunci Groq <span class="muted">(cadangan, gratis di console.groq.com)</span>
@@ -16,6 +20,13 @@
   <label style="margin-left:24px">Suara: <select name="edge_voice">
     {% for v, n in [("id-ID-GadisNeural","Gadis (perempuan)"),("id-ID-ArdiNeural","Ardi (laki-laki)")] %}<option value="{{ v }}" {% if c.voice.edge_voice == v %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
   <label><input type="radio" name="voice_engine" value="say" {% if c.voice.engine == "say" %}checked{% endif %}> Suara bawaan Mac "Damayanti" (offline)</label>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Higgsfield (video AI berbayar)</h2>
+  <p class="muted">Buat akun di cloud.higgsfield.ai → isi saldo/kredit → API Keys → buat key. Tempel dalam format <code>API_KEY:API_SECRET</code>.
+  Satu video memakai {{ c.higgsfield.clips_per_video }} klip × {{ c.higgsfield.clip_seconds }} detik.</p>
+  <label>Kunci Higgsfield <input name="hf_key" value="{{ '••••' if c.higgsfield.key else '' }}" style="width:100%" autocomplete="off"></label>
+  <label>Model <input name="hf_model" value="{{ c.higgsfield.model }}" style="width:100%"></label>
 </div>
 <div class="card">
   <h2 style="margin-top:0">Shopee Affiliate Open API</h2>

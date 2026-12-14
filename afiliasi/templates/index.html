@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% block body %}
+<div class="card {{ '' if auto.enabled == '1' else 'warn' }}">
+  <h2 style="margin-top:0">Autopilot: {{ "NYALA" if auto.enabled == "1" else "mati" }}</h2>
+  <p>{% if auto.enabled == "1" %}Setiap hari mulai jam {{ auto.start_hour }}: {{ auto.videos_per_day }} video Full AI ({{ auto.engine }}) dibuat sendiri, lalu masuk <a href="/siap">Siap Upload</a>.
+  {% else %}Nyalakan di halaman <a href="/autopilot">Autopilot</a> supaya video dibuat sendiri setiap hari.{% endif %}</p>
+  {% if ap.last %}<p class="muted">Terakhir ({{ ap.when }}): {{ ap.last }}</p>{% endif %}
+</div>
 <div class="card">
   <h2 style="margin-top:0">Alur kerja harian</h2>
   <ol>
@@ -27,7 +33,7 @@
 </div>
 <div class="card">
   <h3 style="margin-top:0">Status mesin</h3>
-  <p>Penulis naskah: <b>{{ {"gemini":"Gemini (AI gratis)","groq":"Groq (AI gratis)","ollama":"Ollama (AI lokal)","template":"Template (tanpa AI)"}[engine] }}</b>
+  <p>Penulis naskah: <b>{{ {"claude":"Claude Code (di Mac kamu)","gemini":"Gemini (AI gratis)","groq":"Groq (AI gratis)","ollama":"Ollama (AI lokal)","template":"Template (tanpa AI)"}[engine] }}</b>
     {% if engine == "template" %}<span class="muted"> · Naskah lebih bagus pakai AI gratis: isi kunci Gemini di <a href="/pengaturan">Pengaturan</a>.</span>{% endif %}</p>
   <p>Suara: <b>{{ "Microsoft (gratis, butuh internet)" if voice == "edge" else "Suara Mac (offline)" }}</b></p>
   <p>Shopee Open API: <b>{{ "tersambung" if shopee else "belum" }}</b> <span class="muted">(bisa setelah akun Shopee Affiliate disetujui)</span></p>

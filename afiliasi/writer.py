@@ -40,8 +40,15 @@ Aturan WAJIB (melanggar = akun kena sanksi):
 - Voice-over 45-80 kata (sekitar 20-35 detik dibaca)."""
 
 
-def _prompt(p: dict, angle: str) -> str:
-    return f"""{SYSTEM}
+AI_RULE = """
+PENTING: video ini dibuat AI dari foto produk, pemilik akun BELUM memakai produknya.
+Jangan pakai kalimat pengalaman pribadi ("aku udah coba", "aku pakai seminggu"). Pakai gaya informatif:
+"barang ini...", "fiturnya...", "cocok buat...". Ambil fakta hanya dari nama produk dan catatan.
+"shots" = 3-4 deskripsi gerakan kamera untuk video AI dari foto produk."""
+
+
+def _prompt(p: dict, angle: str, ai: bool = False) -> str:
+    return f"""{SYSTEM}{AI_RULE if ai else ""}
 
 Produk: {p['name']}
 Kategori: {p.get('category') or '-'}
@@ -111,10 +118,18 @@ def _ollama(cfg: dict, prompt: str) -> str:
     return d["response"]
 
 
+def _claude(cfg: dict, prompt: str) -> str:
+    from . import claude_code
+    return claude_code.run(prompt + "\nJangan pakai tool apa pun, langsung balas JSON.", timeout=300)
+
+
 def pick_engine(cfg: dict) -> str:
     e = cfg["ai"]["engine"]
     if e != "auto":
         return e
+    from . import claude_code
+    if cfg["ai"].get("use_claude", "1") == "1" and claude_code.available():
+        return "claude"
     if cfg["ai"]["gemini_key"]:
         return "gemini"
     if cfg["ai"]["groq_key"]:
@@ -139,7 +154,17 @@ def _short(name: str) -> str:
     return " ".join(words[:3]) if words else name
 
 
-def _template(p: dict, angle: str) -> dict:
+AI_BODIES = {
+    "masalah": "{h} Masalah kecil kayak gini sering bikin ribet, dan {short} ini dibuat buat itu. {p0}. Selain itu, {p1}. "
+               "Catatannya, {minus}. Buat harganya, ini termasuk masuk akal.",
+    "demo": "{h} Ini {short}. Cara pakainya simpel. {p0}. Terus {p1}. Satu catatan, {minus}.",
+    "harga": "{h} {short} ini harganya ramah dompet, tapi {p0}. Plus {p1}. Catatannya, {minus}. Kalau kamu butuh, ini layak dicek.",
+    "info": "{h} Ini dia {short}. Yang bikin banyak orang suka: {p0}, dan {p1}. Yang perlu kamu tahu, {minus}. "
+            "Cocok buat kamu yang cari yang praktis.",
+}
+
+
+def _template(p: dict, angle: str, ai: bool = False) -> dict:
     short = _short(p["name"])
     notes = [s.strip(" .-") for s in re.split(r"[\n.;]+", p.get("notes") or "") if s.strip(" .-")]
     notes = [n[0].lower() + n[1:] for n in notes]
@@ -152,7 +177,11 @@ def _template(p: dict, angle: str) -> dict:
         plus.append("gampang dipakainya")
     minus = (re.sub(r"^(kekurangannya|kurangnya|minusnya|sayangnya|tapi)\s*,?\s*", "", minus_notes[0], flags=re.I)
              if minus_notes else "kamu perlu baca petunjuknya dulu biar hasilnya maksimal")
-    body = {
+    if ai:
+        key = angle if angle in AI_BODIES else "info"
+        body = AI_BODIES[key].format(h=h, short=short, p0=plus[0].capitalize(), p1=plus[-1], minus=minus)
+    else:
+      body = {
         "masalah": f"{h} Dulu aku ribet terus, sampai akhirnya nemu {short}. {plus[0].capitalize()}. "
                    f"Yang aku suka, {plus[-1]}. Tapi jujur ya, {minus}. Buat harganya, menurutku ini worth it.",
         "unboxing": f"{h} Kita buka bareng ya. Paketnya rapi, ini dia {short}. Kesan pertama, {plus[0]}. "
@@ -163,7 +192,7 @@ def _template(p: dict, angle: str) -> dict:
                 f"Dan {plus[-1]}. Satu catatan, {minus}. Hasilnya kayak gini.",
         "harga": f"{h} Jujur aku ragu pas lihat harganya, tapi ternyata {plus[0]}. Plus {plus[-1]}. "
                  f"Minusnya, {minus}. Kalau kamu butuh, menurutku ini bukan zonk.",
-    }[angle]
+      }[angle]
     tag = re.sub(r"[^a-z0-9]", "", short.lower())[:20]
     return {
         "hook": hook, "body": body, "cta": "Cek keranjang kuning ya, siapa tahu lagi diskon.",
@@ -174,8 +203,15 @@ def _template(p: dict, angle: str) -> dict:
     }
 
 
-def check(text: str) -> list[str]:
+PERSONAL = r"\b(aku|saya) (udah|sudah|baru) (coba|pakai|pake|beli)|\bpengalaman(ku| aku| saya)\b|seminggu (aku|saya) pakai"
+
+
+def check(text: str, ai: bool = False) -> list[str]:
     out = []
+    if ai:
+        m = re.search(PERSONAL, text, re.I)
+        if m:
+            out.append(f'"{m.group(0)}": video AI tidak boleh mengaku sudah memakai produk (konten menyesatkan).')
     for pat, why in BANNED:
         m = re.search(pat, text, re.I)
         if m:
@@ -195,23 +231,25 @@ def _parse(raw: str) -> dict:
             "shots": [str(s).strip(" -•") for s in shots]}
 
 
-def write(cfg: dict, product: dict, angle: str) -> dict:
+def write(cfg: dict, product: dict, angle: str, ai: bool = False) -> dict:
     """Return a script dict (hook, body, cta, caption, shots, engine, warnings)."""
     engine = pick_engine(cfg)
     note = ""
     try:
         if engine == "template":
-            s = _template(product, angle)
+            s = _template(product, angle, ai)
         else:
-            fn = {"gemini": _gemini, "groq": _groq, "ollama": _ollama}[engine]
-            s = _parse(fn(cfg, _prompt(product, angle)))
+            fn = {"claude": _claude, "gemini": _gemini, "groq": _groq, "ollama": _ollama}[engine]
+            s = _parse(fn(cfg, _prompt(product, angle, ai)))
             if not s["body"]:
                 raise ValueError("jawaban AI kosong")
     except Exception as e:  # noqa: BLE001  AI failed: still give the user something usable
         note = f"AI ({engine}) gagal: {str(e)[:150]}. Dipakai template."
         engine = "template"
-        s = _template(product, angle)
+        s = _template(product, angle, ai)
     s["engine"] = engine
     s["angle"] = angle
-    s["warnings"] = check(" ".join([s["hook"], s["body"], s["cta"], s["caption"]])) + ([note] if note else [])
+    if ai:
+        s["shots"] = ["(video AI dari foto produk: tidak perlu rekam)"]
+    s["warnings"] = check(" ".join([s["hook"], s["body"], s["cta"], s["caption"]]), ai) + ([note] if note else [])
     return s

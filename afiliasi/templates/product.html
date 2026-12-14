@@ -26,11 +26,21 @@
   </details>
 </div>
 
+<div class="card" id="foto">
+  <h3 style="margin-top:0">Foto produk <span class="muted" style="font-size:14px">(untuk video Full AI)</span></h3>
+  {% if photos %}<div class="row">{% for f in photos %}<div style="text-align:center"><img src="/foto/{{ p.id }}/{{ f }}" style="height:120px;border-radius:8px">
+    <form method="post" action="/foto/{{ p.id }}/{{ f }}/hapus"><button class="ghost" style="font-size:11px;padding:2px 8px">hapus</button></form></div>{% endfor %}</div>
+  {% else %}<p class="muted">Belum ada. Ambil 2-4 foto produk (screenshot dari halaman toko juga bisa), lalu upload di sini.</p>{% endif %}
+  <form method="post" action="/produk/{{ p.id }}/foto" enctype="multipart/form-data" class="row" style="margin-top:8px">
+    <input type="file" name="files" accept="image/*" multiple required><button class="ghost">Upload foto</button></form>
+</div>
+
 <div class="card" id="naskah">
   <h3 style="margin-top:0">Buat naskah</h3>
   {% if not p.notes %}<p class="warnbox">Tips: isi <b>Catatan jujur</b> dulu (di "Edit data produk"): apa kelebihannya, apa kekurangannya, kamu pakai buat apa. Naskah jadi jauh lebih nyata.</p>{% endif %}
   <form method="post" action="/produk/{{ p.id }}/naskah">
     {% for k, v in angles.items() %}<label style="margin-top:4px"><input type="checkbox" name="angles" value="{{ k }}" {% if k in ["jujur","masalah"] %}checked{% endif %}> <b>{{ k }}</b> <span class="muted">{{ v }}</span></label>{% endfor %}
+    <label style="margin-top:8px"><input type="checkbox" name="ai" value="1" checked> Untuk video <b>Full AI</b> (tanpa rekam, naskah tidak mengaku sudah memakai)</label>
     <p><button>Buat naskah</button> <span class="muted">pakai: {{ engine }}</span></p>
   </form>
 </div>
@@ -48,12 +58,19 @@
   </form>
   <p style="margin-bottom:4px"><b>Adegan yang direkam (HP tegak, tangan saja):</b></p>
   <ol style="margin-top:0">{% for x in s.shots|fromjson %}<li>{{ x }}</li>{% endfor %}</ol>
+  <form method="post" action="/naskah/{{ s.id }}/ai" class="row" style="margin-bottom:10px">
+    <b>Full AI:</b>
+    <button name="engine" value="gratis" class="ghost">Buat video dari foto (gratis)</button>
+    <button name="engine" value="higgsfield" {% if not hf %}disabled title="Isi kunci Higgsfield di Pengaturan"{% endif %}>Buat video Higgsfield (berbayar)</button>
+  </form>
+  <details><summary class="muted">atau pakai rekaman HP sendiri</summary>
   <form method="post" action="/naskah/{{ s.id }}/video" enctype="multipart/form-data" class="row"
         onsubmit="this.querySelector('button').textContent='Mengirim rekaman...'">
     <input type="file" name="files" accept="video/*" multiple required>
     <button>Buat video</button>
   </form>
   <p class="muted" style="font-size:13px">Pilih semua rekaman sekaligus (urut sesuai nama file). Video disusun otomatis mengikuti panjang suara.</p>
+  </details>
   <form method="post" action="/naskah/{{ s.id }}/hapus" onsubmit="return confirm('Hapus naskah ini?')"><button class="ghost" style="font-size:12px;padding:4px 10px">Hapus naskah</button></form>
 </div>
 {% endfor %}
@@ -65,7 +82,7 @@
   {% for v in vids %}
     <div>
       {% if v.status in ["siap","diposting"] %}<video controls preload="none" poster="/video/{{ v.id }}/thumb" src="/video/{{ v.id }}/file"></video>{% endif %}
-      <p><span class="pill {{ 'done' if v.status in ['siap','diposting'] else ('error' if v.status=='gagal' else 'running') }}">{{ v.status }}</span>
+      <p><span class="pill {{ 'done' if v.status in ['siap','diposting'] else ('error' if v.status=='gagal' else 'running') }}">{{ v.status }}</span> <span class="pill">{{ v.kind }}</span>
         {% if v.status in ["antri","proses"] %}<span class="muted">{{ v.stage }}</span>{% endif %}</p>
       {% if v.error %}<p class="err">{{ v.error }}</p>{% endif %}
       {% if v.status in ["siap","diposting"] %}<a href="/siap?show=all#v{{ v.id }}">Lihat di Siap Upload</a>{% endif %}

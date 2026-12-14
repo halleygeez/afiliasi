@@ -16,6 +16,14 @@ melanggar aturan spam. Video AI template / foto diam juga kena sanksi TikTok Sho
 
 Data kamu (pengaturan, database, video jadi) ada di `~/Afiliasi`. Kalau Klipin sudah terpasang, ffmpeg-nya dipakai ulang.
 
+## Mode Full AI + Autopilot (v0.2)
+- **Full AI**: upload 2-4 foto produk → video jadi tanpa rekam. Mesin: **Higgsfield** (berbayar, klip AI realistis via API, kunci `API_KEY:API_SECRET`)
+  atau **gratis** (foto dibuat bergerak di Mac). Naskah mode AI dilarang mengaku "sudah coba"; caption.txt mengingatkan label AI.
+- **Autopilot**: setiap hari (mulai jam X) memilih produk skor terbaik yang punya foto, menulis naskah dengan sudut berbeda, membuat N video, menaruhnya di Siap Upload.
+- **Claude Code**: kalau Claude Code terpasang & login di Mac (`curl -fsSL https://claude.ai/install.sh | bash`), Afiliasi memakainya untuk
+  menulis naskah dan untuk riset produk viral harian lewat web search (`claude -p`, memakai kuota paket Claude). Hasil riset juga bisa
+  dibaca dari `ide/latest.json` di repo ini.
+
 ## Fitur
 - **Produk**: tambah manual, import CSV (Shopee Affiliate, FindNiche, EchoTik, Kalodata, Google Sheets), atau cari lewat
   Shopee Affiliate Open API (setelah akun affiliate disetujui). Skor 0-100: harga Rp25-150 rb, komisi ≥10%, rating ≥4,7, terjual.

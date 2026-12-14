@@ -13,13 +13,14 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from . import db, products, updater, worker, writer
+from . import ai_video, autopilot, claude_code, db, products, updater, worker, writer
 from .config import HOME, load, set_value
 
 HERE = Path(__file__).resolve().parent
 cfg = load()
 db.init(cfg["general"]["data_dir"])
 worker.start()
+autopilot.start()
 
 app = FastAPI(title="Afiliasi")
 templates = Jinja2Templates(directory=str(HERE / "templates"))
@@ -57,7 +58,7 @@ def home(request: Request):
     c = load()
     return templates.TemplateResponse(request, "index.html", {
         "cal": cal[:5], "stats": stats, "engine": writer.pick_engine(c), "voice": c["voice"]["engine"],
-        "shopee": bool(c["shopee"]["app_id"]),
+        "shopee": bool(c["shopee"]["app_id"]), "auto": c["autopilot"], "ap": autopilot.status,
     })
 
 
@@ -114,8 +115,10 @@ def product_page(request: Request, pid: int):
     p["score"], p["good"], p["bad"] = products.score(p, c["filter"])
     scripts = db.q("SELECT * FROM scripts WHERE product_id=? ORDER BY id DESC", (pid,))
     vids = db.q("SELECT * FROM videos WHERE product_id=? ORDER BY id DESC", (pid,))
+    photos = [x.name for x in ai_video.product_images(c["general"]["data_dir"], p)]
     return templates.TemplateResponse(request, "product.html", {
         "p": p, "scripts": scripts, "vids": vids, "angles": writer.ANGLES, "engine": writer.pick_engine(c),
+        "photos": photos, "hf": bool(c["higgsfield"]["key"]),
         "refresh": any(v["status"] in ("antri", "proses") for v in vids)})
 
 
@@ -129,6 +132,35 @@ def product_edit(pid: int, name: str = Form(...), link: str = Form(""), price: s
     return _go(f"/produk/{pid}")
 
 
+@app.post("/produk/{pid}/foto")
+async def product_photos(pid: int, files: list[UploadFile] = File(...)):
+    folder = load()["general"]["data_dir"] / "foto" / str(pid)
+    folder.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        ext = Path(f.filename or "").suffix.lower()
+        if ext not in ai_video.IMG_EXT:
+            continue
+        n = len(list(folder.iterdir()))
+        (folder / f"foto{n:02d}{ext}").write_bytes(await f.read())
+    return _go(f"/produk/{pid}#foto")
+
+
+@app.get("/foto/{pid}/{name}")
+def product_photo(pid: int, name: str):
+    f = load()["general"]["data_dir"] / "foto" / str(pid) / Path(name).name
+    if not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f)
+
+
+@app.post("/foto/{pid}/{name}/hapus")
+def product_photo_delete(pid: int, name: str):
+    f = load()["general"]["data_dir"] / "foto" / str(pid) / Path(name).name
+    if f.exists():
+        f.unlink()
+    return _go(f"/produk/{pid}#foto")
+
+
 @app.post("/produk/{pid}/hapus")
 def product_delete(pid: int):
     db.update("products", pid, status="hapus")
@@ -136,12 +168,12 @@ def product_delete(pid: int):
 
 
 @app.post("/produk/{pid}/naskah")
-def make_scripts(pid: int, angles: list[str] = Form(default=[])):
+def make_scripts(pid: int, angles: list[str] = Form(default=[]), ai: str = Form("")):
     p = db.one("SELECT * FROM products WHERE id=?", (pid,))
     c = load()
     for a in angles or ["jujur"]:
         if a in writer.ANGLES:
-            s = writer.write(c, p, a)
+            s = writer.write(c, p, a, ai=ai == "1")
             db.insert("scripts", {"product_id": pid, **s})
     return _go(f"/produk/{pid}#naskah")
 
@@ -149,7 +181,7 @@ def make_scripts(pid: int, angles: list[str] = Form(default=[])):
 @app.post("/naskah/{sid}/edit")
 def script_edit(sid: int, hook: str = Form(""), body: str = Form(""), cta: str = Form(""), caption: str = Form("")):
     s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
-    warnings = writer.check(" ".join([hook, body, cta, caption]))
+    warnings = writer.check(" ".join([hook, body, cta, caption]), "tidak perlu rekam" in (s["shots"] or ""))
     db.update("scripts", sid, hook=hook.strip(), body=body.strip(), cta=cta.strip(), caption=caption.strip(), warnings=warnings)
     return _go(f"/produk/{s['product_id']}#s{sid}")
 
@@ -166,7 +198,7 @@ async def script_video(request: Request, sid: int, files: list[UploadFile] = Fil
     s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
     if not s:
         raise HTTPException(404)
-    if json.loads(s["warnings"] or "[]") and any(not w.startswith("AI (") for w in json.loads(s["warnings"])):
+    if _blocking(s):
         return _msg(request, "Perbaiki naskah dulu",
                     "Naskah ini masih punya kalimat yang berisiko kena sanksi (lihat tanda merah). Edit naskahnya, simpan, lalu coba lagi.",
                     f"/produk/{s['product_id']}#s{sid}")
@@ -187,6 +219,70 @@ async def script_video(request: Request, sid: int, files: list[UploadFile] = Fil
     else:
         worker.submit(vid, saved)
     return _go(f"/produk/{s['product_id']}#video")
+
+
+def _blocking(s: dict) -> bool:
+    return any(not w.startswith("AI (") for w in json.loads(s["warnings"] or "[]"))
+
+
+@app.post("/naskah/{sid}/ai")
+def script_ai_video(request: Request, sid: int, engine: str = Form("gratis")):
+    s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+    if not s:
+        raise HTTPException(404)
+    if _blocking(s):
+        return _msg(request, "Perbaiki naskah dulu", "Naskah ini masih punya kalimat berisiko (tanda merah). Edit, simpan, lalu coba lagi.",
+                    f"/produk/{s['product_id']}#s{sid}")
+    p = db.one("SELECT * FROM products WHERE id=?", (s["product_id"],))
+    if not ai_video.product_images(load()["general"]["data_dir"], p):
+        return _msg(request, "Butuh foto produk", "Upload 2-4 foto produk dulu (screenshot dari halaman toko juga boleh).",
+                    f"/produk/{p['id']}#foto")
+    vid = db.insert("videos", {"product_id": s["product_id"], "script_id": sid, "kind": engine if engine in ("higgsfield", "gratis") else "gratis",
+                               "status": "antri", "stage": "Menunggu giliran"})
+    worker.submit(vid, [])
+    return _go(f"/produk/{s['product_id']}#video")
+
+
+# ---------- autopilot ----------
+@app.get("/autopilot")
+def autopilot_page(request: Request):
+    c = load()
+    recent = db.q("""SELECT v.*, p.name pname FROM videos v JOIN products p ON p.id=v.product_id
+                     WHERE v.auto=1 ORDER BY v.id DESC LIMIT 20""")
+    return templates.TemplateResponse(request, "autopilot.html", {
+        "a": c["autopilot"], "ap": autopilot.status, "recent": recent, "cc": claude_code.available(),
+        "hf": bool(c["higgsfield"]["key"]), "researching": autopilot.research_state["running"],
+        "refresh": autopilot.research_state["running"] or any(v["status"] in ("antri", "proses") for v in recent)})
+
+
+@app.post("/autopilot")
+def autopilot_save(enabled: str = Form("0"), videos_per_day: str = Form("2"), engine: str = Form("gratis"),
+                   start_hour: str = Form("8"), claude_research: str = Form("0"), niche: str = Form("")):
+    for k, v in (("enabled", enabled), ("videos_per_day", videos_per_day), ("engine", engine),
+                 ("start_hour", start_hour), ("claude_research", claude_research), ("niche", niche)):
+        set_value("autopilot", k, v.strip())
+    return _go("/autopilot")
+
+
+@app.post("/autopilot/sekarang")
+def autopilot_now():
+    autopilot._log(autopilot.make_one())
+    return _go("/autopilot")
+
+
+@app.post("/autopilot/riset")
+def autopilot_research():
+    threading.Thread(target=autopilot.research_now, args=(load()["autopilot"]["niche"],), daemon=True).start()
+    return _go("/autopilot")
+
+
+@app.post("/autopilot/ide")
+async def autopilot_ideas(request: Request, file: UploadFile = File(...)):
+    try:
+        n = autopilot.import_ideas(await file.read())
+    except Exception as e:  # noqa: BLE001
+        return _msg(request, "Import gagal", str(e), "/autopilot")
+    return _msg(request, "Selesai", f"{n} produk baru ditambahkan.", "/produk")
 
 
 # ---------- ready to upload ----------
@@ -261,18 +357,21 @@ def results(request: Request):
 @app.get("/pengaturan")
 def settings(request: Request):
     c = load()
-    return templates.TemplateResponse(request, "settings.html", {"c": c, "engine": writer.pick_engine(c)})
+    return templates.TemplateResponse(request, "settings.html", {"c": c, "engine": writer.pick_engine(c),
+                                                                 "cc": claude_code.available()})
 
 
 @app.post("/pengaturan")
 def settings_save(gemini_key: str = Form(""), groq_key: str = Form(""), voice_engine: str = Form("edge"),
-                  edge_voice: str = Form("id-ID-GadisNeural"), shopee_app_id: str = Form(""), shopee_secret: str = Form("")):
+                  edge_voice: str = Form("id-ID-GadisNeural"), shopee_app_id: str = Form(""), shopee_secret: str = Form(""), hf_key: str = Form(""),
+                  hf_model: str = Form(""), use_claude: str = Form("0")):
     c = load()
     for sec, key, val in (("ai", "gemini_key", gemini_key), ("ai", "groq_key", groq_key),
                           ("voice", "engine", voice_engine), ("voice", "edge_voice", edge_voice),
-                          ("shopee", "app_id", shopee_app_id), ("shopee", "secret", shopee_secret)):
+                          ("shopee", "app_id", shopee_app_id), ("shopee", "secret", shopee_secret),
+                          ("higgsfield", "key", hf_key), ("higgsfield", "model", hf_model), ("ai", "use_claude", use_claude)):
         val = val.strip()
-        if val == "••••" or val == str(c[sec][key]):
+        if val == "••••" or val == str(c[sec][key]) or (key == "model" and not val):
             continue
         set_value(sec, key, val)
     return _go("/pengaturan?ok=1")

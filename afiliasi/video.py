@@ -9,7 +9,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import db, voice
+from . import ai_video, db, voice
 from .config import HOME
 
 
@@ -118,7 +118,18 @@ def make(cfg: dict, video_id: int, clips: list[Path], work: Path) -> Path:
     voice_wav, chunks = voice.speak(cfg, text, work / "voice")
     total = voice.duration(voice_wav) + 0.5
 
-    stage("Memotong dan merapikan rekaman")
+    kind = v.get("kind") or "rekaman"
+    if kind != "rekaman":
+        imgs = ai_video.product_images(cfg["general"]["data_dir"], p)
+        if not imgs:
+            raise RuntimeError("Produk ini belum punya foto. Upload foto produk (screenshot dari toko) di halaman produk.")
+        if kind == "higgsfield":
+            clips = ai_video.higgsfield_clips(cfg, imgs, p["name"], work, stage)
+        else:
+            stage("Membuat gerakan dari foto produk")
+            clips = ai_video.free_clips(cfg, imgs, work, total)
+
+    stage("Memotong dan merapikan video")
     parts = []
     for n, (clip, start, take) in enumerate(_segments(clips, total)):
         out = work / f"seg{n:02d}.mp4"
@@ -157,7 +168,9 @@ def make(cfg: dict, video_id: int, clips: list[Path], work: Path) -> Path:
         "SEBELUM POSTING:\n"
         "- TikTok: pasang produk di keranjang kuning saat upload (tombol 'Tambah link' > Produk).\n"
         "- Shopee Video: tambahkan produk dari menu 'Produk' saat upload.\n"
-        "- Suara dari Microsoft/Mac (TTS) tidak wajib label AI. Kalau ada gambar/avatar buatan AI, nyalakan label 'Konten AI'.\n"
+        + ("- WAJIB: nyalakan label 'Konten buatan AI' (TikTok: Pengaturan lainnya > Konten AI; Shopee: tandai AI). Video ini dibuat AI.\n"
+           if kind != "rekaman" else "- Suara dari Microsoft/Mac (TTS) tidak wajib label AI.\n") +
+        "- Jangan klaim kamu sudah memakai produk ini kalau belum.\n"
         "- Jangan upload video yang sama persis ke dua akun TikTok.\n\n"
         f"NASKAH:\n{s['body']} {s['cta']}\n\nADEGAN YANG DIREKAM:\n" + "\n".join(f"- {x}" for x in shots) + "\n",
         encoding="utf-8")

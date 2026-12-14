@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS videos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   product_id INTEGER,
   script_id INTEGER,
+  kind TEXT DEFAULT 'rekaman',    -- rekaman (own footage) | higgsfield | gratis (full AI)
+  auto INTEGER DEFAULT 0,         -- made by Autopilot
   status TEXT DEFAULT 'antri',    -- antri | proses | siap | gagal | diposting
   stage TEXT DEFAULT '',
   error TEXT DEFAULT '',
@@ -64,6 +66,11 @@ def init(data_dir: Path) -> None:
     _path = Path(data_dir) / "afiliasi.db"
     with _conn() as c:
         c.executescript(SCHEMA)
+        for col, ddl in (("kind", "TEXT DEFAULT 'rekaman'"), ("auto", "INTEGER DEFAULT 0")):
+            try:
+                c.execute(f"ALTER TABLE videos ADD COLUMN {col} {ddl}")
+            except sqlite3.OperationalError:
+                pass
         # a video that was being made when the app was closed will never finish
         c.execute("UPDATE videos SET status='gagal', error='Aplikasi ditutup saat proses' WHERE status IN ('antri','proses')")
 
