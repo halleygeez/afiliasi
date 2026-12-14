@@ -87,7 +87,9 @@ def apply_update() -> None:
         uv = HOME / "tools" / "bin" / "uv"
         cmd = ([str(uv), "pip", "install", "--python", sys.executable, "-q", "-r", "requirements.txt"]
                if uv.exists() else [sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"])
-        subprocess.run(cmd, cwd=ROOT, check=True)
+        # a library that fails to install must not block the update; the app starts without it
+        # and the next launch via the Desktop icon installs it again
+        subprocess.run(cmd, cwd=ROOT, check=False, timeout=900)
 
 
 def restart() -> None:
