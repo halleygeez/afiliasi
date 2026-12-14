@@ -112,12 +112,17 @@ def find_products() -> None:
             except Exception as e:  # noqa: BLE001
                 _log(f"Riset Claude Code gagal: {e}")
         _log("Mencari foto produk...")
-        nofoto = 0
+        real, cards = 0, 0
         for p in db.q("SELECT * FROM products WHERE status NOT IN ('hapus','stop')"):
-            if not ai_video.product_images(cfg["general"]["data_dir"], p):
-                if not ai_video.auto_images(cfg["general"]["data_dir"], p):
-                    nofoto += 1
-        _log(f"Selesai: {total} produk baru." + (f" {nofoto} produk belum dapat foto (upload manual di halaman produknya)." if nofoto else ""))
+            imgs = ai_video.product_images(cfg["general"]["data_dir"], p)
+            if not imgs or ai_video.only_cards(imgs):
+                _, how = ai_video.auto_images(cfg["general"]["data_dir"], p)
+                if how.startswith("kartu"):
+                    cards += 1
+                else:
+                    real += 1
+        _log(f"Selesai: {total} produk baru, {real} dapat foto asli"
+             + (f", {cards} pakai kartu produk (foto asli diblokir situsnya; video tetap bisa dibuat)" if cards else "") + ".")
     finally:
         research_state["running"] = False
 

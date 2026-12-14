@@ -66,53 +66,133 @@ def og_image(link: str) -> str:
     return m.group(1).replace("&amp;", "&") if m else ""
 
 
-def search_images(query: str, n: int = 3) -> list[str]:
-    """Best effort: DuckDuckGo image search (no key)."""
+def bing_images(query: str, n: int = 8) -> list[str]:
+    """Bing image search page; each result carries the original image URL as "murl"."""
+    q = urllib.parse.quote(query)
+    html = _get(f"https://www.bing.com/images/search?q={q}&form=HDRSC2&first=1&cc=id&setlang=id")
+    urls = re.findall(r'murl&quot;:&quot;(https?://.*?)&quot;', html) or re.findall(r'"murl":"(https?://.*?)"', html)
+    return [u.replace("\\/", "/") for u in urls][:n]
+
+
+def ddg_images(query: str, n: int = 8) -> list[str]:
+    """DuckDuckGo image search (no key)."""
     q = urllib.parse.quote(query)
     page = _get(f"https://duckduckgo.com/?q={q}&iax=images&ia=images")
-    m = re.search(r'vqd=["\']?([\d-]+)', page)
+    m = re.search(r'vqd=["\']?([\d-]+)', page) or re.search(r'"vqd":"([\d-]+)"', page)
     if not m:
         return []
     data = json.loads(_get(f"https://duckduckgo.com/i.js?l=id-id&o=json&q={q}&vqd={m.group(1)}&f=,,,,,&p=1",
-                           {"Referer": "https://duckduckgo.com/"}))
-    out = []
-    for r in data.get("results", []):
-        u = r.get("image", "")
-        if u.startswith("http") and (r.get("width") or 0) >= 400:
-            out.append(u)
-        if len(out) >= n:
-            break
-    return out
+                           {"Referer": "https://duckduckgo.com/", "Accept": "application/json"}))
+    return [r["image"] for r in data.get("results", []) if str(r.get("image", "")).startswith("http")][:n]
 
 
-def auto_images(data_dir: Path, product: dict, n: int = 3) -> int:
-    """Find product photos by itself: shop page photo first, then image search. Returns photos saved."""
+FONTS = [
+    "/System/Library/Fonts/Supplemental/Arial Black.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/Library/Fonts/Arial Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+]
+CARD_COLORS = ["0xFF5A5F", "0x00A699", "0xFC642D", "0x7B61FF", "0x1DA1F2", "0xFFB400"]
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    lines, cur = [], ""
+    for w in text.split():
+        if len(cur) + len(w) + 1 > width and cur:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    return lines + ([cur] if cur else [])
+
+
+def product_card(product: dict, dest: Path, variant: int = 0) -> Path:
+    """Always works, no internet: a clean poster of the product (name, category, price). Used only when
+    no real photo can be found, so a video can still be made."""
+    font = next((f for f in FONTS if Path(f).exists()), "")
+    fnt = f":fontfile='{font}'" if font else ""
+    color = CARD_COLORS[(product.get("id", 0) + variant) % len(CARD_COLORS)]
+    name = re.sub(r"[^\w\s%+&-]", "", product.get("name", "Produk")).upper()
+    lines = _wrap(name, 14)[:5]
+    txt = dest.with_suffix(".txt")
+    txt.write_text("\n".join(lines), encoding="utf-8")
+    sub = (product.get("category") or "rekomendasi").upper()
+    price_t = "CEK KERANJANG KUNING"  # prices change; never print a price that may be wrong
+    filt = (f"drawbox=x=60:y=60:w=iw-120:h=ih-120:color=white@0.95:t=fill,"
+            f"drawbox=x=60:y=60:w=iw-120:h=150:color={color}:t=fill,"
+            f"drawtext=text='{sub[:28]}'{fnt}:fontsize=52:fontcolor=white:x=(w-tw)/2:y=105,"
+            f"drawtext=textfile='{txt}'{fnt}:fontsize=96:line_spacing=18:fontcolor=0x111111:x=(w-tw)/2:y=(h-th)/2-80,"
+            f"drawbox=x=(iw-760)/2:y=ih-420:w=760:h=140:color={color}:t=fill,"
+            f"drawtext=text='{price_t}'{fnt}:fontsize=54:fontcolor=white:x=(w-tw)/2:y=h-385")
+    p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={color}:s=1080x1440", "-frames:v", "1",
+                        "-vf", filt, str(dest)], capture_output=True, text=True)
+    txt.unlink(missing_ok=True)
+    if p.returncode != 0:  # even fonts failed: plain coloured card
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={color}:s=1080x1440",
+                        "-frames:v", "1", str(dest)], check=True)
+    return dest
+
+
+def _valid_image(path: Path) -> bool:
+    p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", str(path)], capture_output=True, text=True)
+    try:
+        w, h = (int(x) for x in p.stdout.strip().split(",")[:2])
+    except ValueError:
+        return False
+    return w >= 300 and h >= 300
+
+
+def auto_images(data_dir: Path, product: dict, n: int = 3) -> tuple[int, str]:
+    """Find product photos by itself. Tries, in order: the shop page photo, Bing images, DuckDuckGo images.
+    If every site blocks us, makes product cards so a video can still be made.
+    Returns (photos saved, how)."""
     folder = data_dir / "foto" / str(product["id"])
     folder.mkdir(parents=True, exist_ok=True)
-    urls = []
+    name = product["name"]
+    sources = []
     if product.get("link"):
-        try:
-            u = og_image(product["link"])
-            if u:
-                urls.append(u)
-        except Exception:  # noqa: BLE001
-            pass
-    try:
-        urls += search_images(product["name"] + " produk", n)
-    except Exception:  # noqa: BLE001
-        pass
-    saved = 0
-    for i, u in enumerate(dict.fromkeys(urls)):
+        sources.append(("toko", lambda: [og_image(product["link"])]))
+    sources += [("bing", lambda: bing_images(name)), ("bing", lambda: bing_images(name + " shopee")),
+                ("duckduckgo", lambda: ddg_images(name))]
+    saved, how, tried = 0, [], set()
+    for label, fn in sources:
         if saved >= n:
             break
-        dest = folder / f"auto{i:02d}.jpg"
         try:
-            download(u, dest, 30)
-            subprocess.run(["ffprobe", "-v", "error", str(dest)], check=True, capture_output=True)
-            saved += 1
-        except Exception:  # noqa: BLE001
+            urls = [u for u in fn() if u]
+        except Exception:  # noqa: BLE001  site blocked or changed: try the next one
+            continue
+        for u in urls:
+            if saved >= n or u in tried:
+                continue
+            tried.add(u)
+            dest = folder / f"auto{len(tried):02d}.jpg"
+            try:
+                download(u, dest, 20)
+                if _valid_image(dest):
+                    saved += 1
+                    if label not in how:
+                        how.append(label)
+                    continue
+            except Exception:  # noqa: BLE001
+                pass
             dest.unlink(missing_ok=True)
-    return saved
+    if saved:
+        for old in folder.glob("kartu*"):
+            old.unlink()
+    if saved == 0:
+        if list(folder.glob("kartu*")):
+            return 0, "kartu produk (foto asli tidak bisa diambil)"
+        for i in range(2):
+            product_card(product, folder / f"kartu{i}.png", i)
+        return 2, "kartu produk (foto asli tidak bisa diambil)"
+    return saved, "foto dari " + " + ".join(how)
+
+
+def only_cards(images: list[Path]) -> bool:
+    return bool(images) and all(x.name.startswith("kartu") for x in images)
 
 
 def product_images(data_dir: Path, product: dict) -> list[Path]:

@@ -148,6 +148,13 @@ async def product_photos(pid: int, files: list[UploadFile] = File(...)):
     return _go(f"/produk/{pid}#foto")
 
 
+@app.post("/produk/{pid}/foto-otomatis")
+def product_photos_auto(request: Request, pid: int):
+    p = db.one("SELECT * FROM products WHERE id=?", (pid,))
+    n, how = ai_video.auto_images(load()["general"]["data_dir"], p)
+    return _msg(request, "Foto produk", f"{n} gambar disiapkan: {how}.", f"/produk/{pid}#foto")
+
+
 @app.get("/foto/{pid}/{name}")
 def product_photo(pid: int, name: str):
     f = load()["general"]["data_dir"] / "foto" / str(pid) / Path(name).name
