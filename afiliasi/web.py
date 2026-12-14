@@ -1,0 +1,304 @@
+"""Web dashboard."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from . import db, products, updater, worker, writer
+from .config import HOME, load, set_value
+
+HERE = Path(__file__).resolve().parent
+cfg = load()
+db.init(cfg["general"]["data_dir"])
+worker.start()
+
+app = FastAPI(title="Afiliasi")
+templates = Jinja2Templates(directory=str(HERE / "templates"))
+templates.env.globals["version"] = updater.local_version()
+templates.env.filters["rp"] = lambda n: "Rp" + f"{int(n or 0):,}".replace(",", ".")
+templates.env.filters["fromjson"] = lambda s: json.loads(s or "[]")
+
+
+def _later(fn, delay: float = 0.8):
+    threading.Timer(delay, fn).start()
+
+
+def _msg(request: Request, title: str, body: str, back: str = "/"):
+    return templates.TemplateResponse(request, "message.html", {"title": title, "body": body, "back": back})
+
+
+def _go(url: str):
+    return RedirectResponse(url, status_code=303)
+
+
+# ---------- home ----------
+@app.get("/")
+def home(request: Request):
+    today = dt.date.today()
+    cal = []
+    for d, name, tip in products.CALENDAR:
+        day = dt.date.fromisoformat(d)
+        if (day - today).days >= -7:
+            cal.append({"date": day.strftime("%d %b %Y"), "name": name, "tip": tip, "days": (day - today).days})
+    stats = db.one("""SELECT (SELECT COUNT(*) FROM products) p, (SELECT COUNT(*) FROM scripts) s,
+                      (SELECT COUNT(*) FROM videos WHERE status IN ('siap','diposting')) v,
+                      (SELECT COUNT(*) FROM videos WHERE status='diposting') posted,
+                      (SELECT COALESCE(SUM(orders),0) FROM videos) orders,
+                      (SELECT COALESCE(SUM(earned),0) FROM videos) earned""")
+    c = load()
+    return templates.TemplateResponse(request, "index.html", {
+        "cal": cal[:5], "stats": stats, "engine": writer.pick_engine(c), "voice": c["voice"]["engine"],
+        "shopee": bool(c["shopee"]["app_id"]),
+    })
+
+
+# ---------- products ----------
+@app.get("/produk")
+def product_list(request: Request, sort: str = "skor"):
+    c = load()
+    rows = db.q("SELECT * FROM products WHERE status != 'hapus' ORDER BY id DESC")
+    for r in rows:
+        r["score"], r["good"], r["bad"] = products.score(r, c["filter"])
+        r["nscripts"] = db.one("SELECT COUNT(*) n FROM scripts WHERE product_id=?", (r["id"],))["n"]
+    if sort == "skor":
+        rows.sort(key=lambda r: -r["score"])
+    return templates.TemplateResponse(request, "products.html", {
+        "rows": rows, "sort": sort, "shopee": bool(c["shopee"]["app_id"]), "f": c["filter"]})
+
+
+@app.post("/produk/tambah")
+def product_add(name: str = Form(...), platform: str = Form("tiktok"), link: str = Form(""), price: str = Form("0"),
+                commission: str = Form("0"), rating: str = Form("0"), sold: str = Form("0"), category: str = Form(""),
+                notes: str = Form("")):
+    pid = db.insert("products", {
+        "name": name.strip(), "platform": platform, "link": link.strip(), "price": int(products._num(price)),
+        "commission": products._num(commission), "rating": products._num(rating), "sold": int(products._num(sold)),
+        "category": category.strip(), "notes": notes.strip(),
+    })
+    return _go(f"/produk/{pid}")
+
+
+@app.post("/produk/import")
+async def product_import(request: Request, file: UploadFile = File(...), platform: str = Form("tiktok")):
+    try:
+        n = products.import_csv(await file.read(), platform)
+    except Exception as e:  # noqa: BLE001
+        return _msg(request, "Import gagal", f"File tidak bisa dibaca: {e}", "/produk")
+    return _msg(request, "Import selesai", f"{n} produk ditambahkan. Produk dengan skor tertinggi ada di paling atas.", "/produk")
+
+
+@app.post("/produk/shopee")
+def product_shopee(request: Request, keyword: str = Form(...), sort: int = Form(2)):
+    try:
+        n = products.shopee_search(load(), keyword.strip(), sort)
+    except Exception as e:  # noqa: BLE001
+        return _msg(request, "Cari di Shopee gagal", str(e), "/produk")
+    return _msg(request, "Selesai", f"{n} produk dari Shopee ditambahkan.", "/produk")
+
+
+@app.get("/produk/{pid}")
+def product_page(request: Request, pid: int):
+    p = db.one("SELECT * FROM products WHERE id=?", (pid,))
+    if not p:
+        raise HTTPException(404)
+    c = load()
+    p["score"], p["good"], p["bad"] = products.score(p, c["filter"])
+    scripts = db.q("SELECT * FROM scripts WHERE product_id=? ORDER BY id DESC", (pid,))
+    vids = db.q("SELECT * FROM videos WHERE product_id=? ORDER BY id DESC", (pid,))
+    return templates.TemplateResponse(request, "product.html", {
+        "p": p, "scripts": scripts, "vids": vids, "angles": writer.ANGLES, "engine": writer.pick_engine(c),
+        "refresh": any(v["status"] in ("antri", "proses") for v in vids)})
+
+
+@app.post("/produk/{pid}/edit")
+def product_edit(pid: int, name: str = Form(...), link: str = Form(""), price: str = Form("0"), commission: str = Form("0"),
+                 rating: str = Form("0"), sold: str = Form("0"), category: str = Form(""), notes: str = Form(""),
+                 status: str = Form("ide")):
+    db.update("products", pid, name=name.strip(), link=link.strip(), price=int(products._num(price)),
+              commission=products._num(commission), rating=products._num(rating), sold=int(products._num(sold)),
+              category=category.strip(), notes=notes.strip(), status=status)
+    return _go(f"/produk/{pid}")
+
+
+@app.post("/produk/{pid}/hapus")
+def product_delete(pid: int):
+    db.update("products", pid, status="hapus")
+    return _go("/produk")
+
+
+@app.post("/produk/{pid}/naskah")
+def make_scripts(pid: int, angles: list[str] = Form(default=[])):
+    p = db.one("SELECT * FROM products WHERE id=?", (pid,))
+    c = load()
+    for a in angles or ["jujur"]:
+        if a in writer.ANGLES:
+            s = writer.write(c, p, a)
+            db.insert("scripts", {"product_id": pid, **s})
+    return _go(f"/produk/{pid}#naskah")
+
+
+@app.post("/naskah/{sid}/edit")
+def script_edit(sid: int, hook: str = Form(""), body: str = Form(""), cta: str = Form(""), caption: str = Form("")):
+    s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+    warnings = writer.check(" ".join([hook, body, cta, caption]))
+    db.update("scripts", sid, hook=hook.strip(), body=body.strip(), cta=cta.strip(), caption=caption.strip(), warnings=warnings)
+    return _go(f"/produk/{s['product_id']}#s{sid}")
+
+
+@app.post("/naskah/{sid}/hapus")
+def script_delete(sid: int):
+    s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+    db.run("DELETE FROM scripts WHERE id=?", (sid,))
+    return _go(f"/produk/{s['product_id']}#naskah")
+
+
+@app.post("/naskah/{sid}/video")
+async def script_video(request: Request, sid: int, files: list[UploadFile] = File(...)):
+    s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+    if not s:
+        raise HTTPException(404)
+    if json.loads(s["warnings"] or "[]") and any(not w.startswith("AI (") for w in json.loads(s["warnings"])):
+        return _msg(request, "Perbaiki naskah dulu",
+                    "Naskah ini masih punya kalimat yang berisiko kena sanksi (lihat tanda merah). Edit naskahnya, simpan, lalu coba lagi.",
+                    f"/produk/{s['product_id']}#s{sid}")
+    vid = db.insert("videos", {"product_id": s["product_id"], "script_id": sid, "status": "antri", "stage": "Menunggu giliran"})
+    up = load()["general"]["data_dir"] / "rekaman" / str(vid)
+    up.mkdir(parents=True, exist_ok=True)
+    saved = []
+    for i, f in enumerate(sorted(files, key=lambda f: f.filename or "")):
+        if not f.filename:
+            continue
+        dest = up / f"{i:02d}{Path(f.filename).suffix.lower() or '.mp4'}"
+        with open(dest, "wb") as out:
+            while chunk := await f.read(1 << 20):
+                out.write(chunk)
+        saved.append(dest)
+    if not saved:
+        db.update("videos", vid, status="gagal", error="Belum ada rekaman yang dipilih.")
+    else:
+        worker.submit(vid, saved)
+    return _go(f"/produk/{s['product_id']}#video")
+
+
+# ---------- ready to upload ----------
+@app.get("/siap")
+def ready(request: Request, show: str = "todo"):
+    where = "v.status='siap'" if show == "todo" else "v.status IN ('siap','diposting')"
+    rows = db.q(f"""SELECT v.*, p.name pname, p.link plink, s.caption, s.hook FROM videos v
+                    JOIN products p ON p.id=v.product_id JOIN scripts s ON s.id=v.script_id
+                    WHERE {where} ORDER BY v.id DESC""")
+    return templates.TemplateResponse(request, "ready.html", {"rows": rows, "show": show})
+
+
+@app.get("/video/{vid}/file")
+def video_file(vid: int, download: int = 0):
+    v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
+    if not v or not v["path"] or not Path(v["path"]).exists():
+        raise HTTPException(404)
+    return FileResponse(v["path"], media_type="video/mp4",
+                        filename=f"afiliasi-{vid}.mp4" if download else None)
+
+
+@app.get("/video/{vid}/thumb")
+def video_thumb(vid: int):
+    v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
+    t = Path(v["folder"]) / "thumb.jpg" if v and v["folder"] else None
+    if not t or not t.exists():
+        raise HTTPException(404)
+    return FileResponse(t)
+
+
+@app.post("/video/{vid}/folder")
+def video_folder(vid: int):
+    v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
+    if v and v["folder"] and sys.platform == "darwin":
+        subprocess.Popen(["open", v["folder"]])
+    return _go("/siap")
+
+
+@app.post("/video/{vid}/posted")
+def video_posted(vid: int, platform: str = Form(...)):
+    v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
+    posted = set(json.loads(v["posted"] or "[]"))
+    posted ^= {platform}
+    db.update("videos", vid, posted=sorted(posted), status="diposting" if posted else "siap")
+    return _go(f"/siap?show=all#v{vid}")
+
+
+@app.post("/video/{vid}/hasil")
+def video_result(vid: int, views: str = Form("0"), orders: str = Form("0"), earned: str = Form("0")):
+    db.update("videos", vid, views=int(products._num(views)), orders=int(products._num(orders)),
+              earned=int(products._num(earned)))
+    return _go(f"/siap?show=all#v{vid}")
+
+
+@app.post("/video/{vid}/hapus")
+def video_delete(vid: int):
+    v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
+    db.run("DELETE FROM videos WHERE id=?", (vid,))
+    return _go(f"/produk/{v['product_id']}#video" if v else "/")
+
+
+# ---------- results ----------
+@app.get("/hasil")
+def results(request: Request):
+    rows = db.q("""SELECT p.id, p.name, COUNT(v.id) n, COALESCE(SUM(v.views),0) views, COALESCE(SUM(v.orders),0) orders,
+                   COALESCE(SUM(v.earned),0) earned FROM products p JOIN videos v ON v.product_id=p.id
+                   WHERE v.status='diposting' GROUP BY p.id ORDER BY earned DESC, orders DESC""")
+    return templates.TemplateResponse(request, "results.html", {"rows": rows})
+
+
+# ---------- settings ----------
+@app.get("/pengaturan")
+def settings(request: Request):
+    c = load()
+    return templates.TemplateResponse(request, "settings.html", {"c": c, "engine": writer.pick_engine(c)})
+
+
+@app.post("/pengaturan")
+def settings_save(gemini_key: str = Form(""), groq_key: str = Form(""), voice_engine: str = Form("edge"),
+                  edge_voice: str = Form("id-ID-GadisNeural"), shopee_app_id: str = Form(""), shopee_secret: str = Form("")):
+    c = load()
+    for sec, key, val in (("ai", "gemini_key", gemini_key), ("ai", "groq_key", groq_key),
+                          ("voice", "engine", voice_engine), ("voice", "edge_voice", edge_voice),
+                          ("shopee", "app_id", shopee_app_id), ("shopee", "secret", shopee_secret)):
+        val = val.strip()
+        if val == "••••" or val == str(c[sec][key]):
+            continue
+        set_value(sec, key, val)
+    return _go("/pengaturan?ok=1")
+
+
+# ---------- update / shutdown ----------
+@app.get("/update")
+def update_page(request: Request):
+    avail, remote, err = updater.update_available()
+    return templates.TemplateResponse(request, "update.html", {
+        "local": updater.local_version(), "remote": remote, "avail": avail, "err": err})
+
+
+@app.post("/update")
+def do_update(request: Request):
+    try:
+        updater.apply_update()
+    except Exception as e:  # noqa: BLE001
+        return _msg(request, "Update gagal", f"{type(e).__name__}: {e}")
+    _later(updater.restart, 1.0)
+    return HTMLResponse("""<meta http-equiv="refresh" content="6;url=/"><body style="font:16px system-ui;background:#0f1115;color:#e8eaf0;padding:40px">
+      <h2>Update terpasang</h2><p>Afiliasi dimulai ulang, halaman ini kembali sendiri dalam beberapa detik...</p></body>""")
+
+
+@app.post("/shutdown")
+def shutdown(request: Request):
+    _later(lambda: os._exit(0))
+    return _msg(request, "Afiliasi sudah berhenti",
+                "Jendela ini boleh ditutup. Untuk membuka lagi, klik dua kali ikon <b>Afiliasi</b> di Desktop.", "")

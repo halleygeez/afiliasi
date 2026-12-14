@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+{% if request.query_params.get("ok") %}<div class="card" style="border-color:var(--ok)">Tersimpan ✓</div>{% endif %}
+<form method="post" action="/pengaturan">
+<div class="card">
+  <h2 style="margin-top:0">Penulis naskah (AI gratis)</h2>
+  <p>Sekarang dipakai: <b>{{ engine }}</b>. Tanpa kunci, naskah dibuat dari template (tetap jalan, tapi kurang variatif).</p>
+  <label>Kunci Gemini <span class="muted">(gratis: buka aistudio.google.com → Get API key → salin, tempel di sini)</span>
+    <input name="gemini_key" value="{{ '••••' if c.ai.gemini_key else '' }}" style="width:100%" autocomplete="off"></label>
+  <label>Kunci Groq <span class="muted">(cadangan, gratis di console.groq.com)</span>
+    <input name="groq_key" value="{{ '••••' if c.ai.groq_key else '' }}" style="width:100%" autocomplete="off"></label>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Suara</h2>
+  <label><input type="radio" name="voice_engine" value="edge" {% if c.voice.engine == "edge" %}checked{% endif %}> Microsoft (lebih natural, gratis, butuh internet)</label>
+  <label style="margin-left:24px">Suara: <select name="edge_voice">
+    {% for v, n in [("id-ID-GadisNeural","Gadis (perempuan)"),("id-ID-ArdiNeural","Ardi (laki-laki)")] %}<option value="{{ v }}" {% if c.voice.edge_voice == v %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+  <label><input type="radio" name="voice_engine" value="say" {% if c.voice.engine == "say" %}checked{% endif %}> Suara bawaan Mac "Damayanti" (offline)</label>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Shopee Affiliate Open API</h2>
+  <p class="muted">Isi setelah akun Shopee Affiliate kamu disetujui: dashboard affiliate → Open API → buat App ID dan Secret. Dengan ini menu Produk bisa cari produk Shopee terlaris / komisi tertinggi otomatis.</p>
+  <label>App ID <input name="shopee_app_id" value="{{ c.shopee.app_id }}" style="width:100%" autocomplete="off"></label>
+  <label>Secret <input name="shopee_secret" value="{{ '••••' if c.shopee.secret else '' }}" style="width:100%" autocomplete="off"></label>
+</div>
+<p><button>Simpan pengaturan</button></p>
+</form>
+{% endblock %}

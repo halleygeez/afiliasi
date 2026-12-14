@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Siap Upload</h2>
+  <p class="muted">Cara posting: kirim video ke HP (AirDrop, atau buka folder lalu kirim) → upload di aplikasi TikTok / Shopee →
+  tempel caption → <b>pasang produknya di keranjang</b> → posting → klik <b>Sudah diposting</b>.
+  Maksimal 1-3 video per hari per akun, dan jangan upload video yang sama ke dua akun TikTok.</p>
+  <p class="muted">Tampilkan: <a href="/siap?show=todo">belum diposting</a> · <a href="/siap?show=all">semua</a></p>
+</div>
+{% if not rows %}<div class="card"><p class="muted">Belum ada video. Buat dari halaman produk.</p></div>{% endif %}
+{% for v in rows %}{% set posted = v.posted|fromjson %}
+<div class="card" id="v{{ v.id }}" style="display:grid;grid-template-columns:200px 1fr;gap:18px">
+  <div>
+    <video controls preload="none" poster="/video/{{ v.id }}/thumb" src="/video/{{ v.id }}/file"></video>
+    <p><a href="/video/{{ v.id }}/file?download=1"><button>Download</button></a></p>
+    <form method="post" action="/video/{{ v.id }}/folder"><button class="ghost" style="font-size:13px">Buka folder (AirDrop)</button></form>
+  </div>
+  <div>
+    <b><a href="/produk/{{ v.product_id }}">{{ v.pname }}</a></b>
+    {% if v.plink %}<div class="row" style="margin-top:6px"><input id="l{{ v.id }}" value="{{ v.plink }}" style="flex:1"><button type="button" class="ghost" onclick="cp('l{{ v.id }}', this)">Salin link</button></div>{% endif %}
+    <label class="muted">Caption</label>
+    <div class="row"><textarea id="c{{ v.id }}" rows="3" style="flex:1">{{ v.caption }}</textarea><button type="button" class="ghost" onclick="cp('c{{ v.id }}', this)">Salin</button></div>
+    <div class="row" style="margin-top:10px">
+      {% for k, name in [("tiktok","TikTok"),("shopee","Shopee Video")] %}
+      <form method="post" action="/video/{{ v.id }}/posted" style="margin:0"><input type="hidden" name="platform" value="{{ k }}">
+        {% if k in posted %}<button class="ok">{{ name }}: sudah diposting ✓</button>{% else %}<button class="ghost">{{ name }}: tandai sudah diposting</button>{% endif %}</form>
+      {% endfor %}
+    </div>
+    {% if posted %}
+    <form method="post" action="/video/{{ v.id }}/hasil" class="row" style="margin-top:10px">
+      <span class="muted">Hasil (isi dari dashboard TikTok/Shopee):</span>
+      <input name="views" value="{{ v.views }}" size="7" title="views"> views
+      <input name="orders" value="{{ v.orders }}" size="4" title="pesanan"> pesanan
+      Rp<input name="earned" value="{{ v.earned }}" size="8" title="komisi"> komisi
+      <button class="ghost">Simpan</button>
+    </form>{% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

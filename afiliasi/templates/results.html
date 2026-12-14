@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Hasil per produk</h2>
+  <p class="muted">Angka diisi sendiri dari dashboard TikTok / Shopee di halaman Siap Upload. Setiap minggu: lanjutkan produk yang ada pesanannya, buat video baru dengan sudut berbeda; stop produk yang 5 videonya tidak menghasilkan.</p>
+  {% if not rows %}<p class="muted">Belum ada video yang diposting.</p>{% else %}
+  <table><tr><th>Produk</th><th>Video</th><th>Views</th><th>Pesanan</th><th>Komisi</th><th>Saran</th></tr>
+  {% for r in rows %}<tr><td><a href="/produk/{{ r.id }}">{{ r.name }}</a></td><td>{{ r.n }}</td><td>{{ r.views }}</td><td>{{ r.orders }}</td><td>{{ r.earned|rp }}</td>
+    <td>{% if r.orders > 0 %}<span class="pill done">lanjutkan, buat sudut baru</span>{% elif r.n >= 5 %}<span class="pill error">ganti produk</span>{% else %}<span class="pill">coba {{ 5 - r.n }} video lagi</span>{% endif %}</td></tr>{% endfor %}
+  </table>{% endif %}
+</div>
+{% endblock %}

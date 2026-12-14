@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Produk</h2>
+  <p class="muted">Skor 0-100 dihitung dari harga (ideal {{ f.min_price|rp }}-{{ f.max_price|rp }}), komisi (≥{{ f.min_commission }}%),
+  rating (≥{{ f.min_rating }}), dan jumlah terjual. Hijau = layak dicoba.</p>
+  <details><summary><b>+ Tambah produk manual</b></summary>
+  <form method="post" action="/produk/tambah">
+    <label>Nama produk <input name="name" required style="width:100%"></label>
+    <div class="two">
+      <label>Platform <select name="platform" style="width:100%"><option value="tiktok">TikTok Shop</option><option value="shopee">Shopee</option><option value="lainnya">Lainnya</option></select></label>
+      <label>Link affiliate / link produk <input name="link" style="width:100%"></label>
+      <label>Harga (Rp) <input name="price" placeholder="49000" style="width:100%"></label>
+      <label>Komisi (%) <input name="commission" placeholder="12" style="width:100%"></label>
+      <label>Rating <input name="rating" placeholder="4.8" style="width:100%"></label>
+      <label>Terjual <input name="sold" placeholder="2500" style="width:100%"></label>
+    </div>
+    <label>Kategori <input name="category" placeholder="perawatan rumah" style="width:100%"></label>
+    <label>Catatan jujur kamu (kelebihan, kekurangan, pengalaman) <textarea name="notes" rows="3" style="width:100%"></textarea></label>
+    <p><button>Simpan produk</button></p>
+  </form></details>
+  <details style="margin-top:10px"><summary><b>Import dari file CSV</b> <span class="muted">(ekspor dari Shopee Affiliate, FindNiche, EchoTik, Kalodata, atau Google Sheets)</span></summary>
+  <form method="post" action="/produk/import" enctype="multipart/form-data" class="row" style="margin-top:8px">
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <select name="platform"><option value="tiktok">TikTok Shop</option><option value="shopee">Shopee</option></select>
+    <button>Import</button>
+  </form>
+  <p class="muted">Kolom yang dikenali: nama/name, link, harga/price, komisi/commission, rating, terjual/sold, kategori, toko.</p></details>
+  <details style="margin-top:10px"><summary><b>Cari di Shopee</b> {% if not shopee %}<span class="muted">(isi App ID Shopee di Pengaturan dulu)</span>{% endif %}</summary>
+  <form method="post" action="/produk/shopee" class="row" style="margin-top:8px">
+    <input name="keyword" placeholder="contoh: mukena travel" required>
+    <select name="sort"><option value="2">Terlaris</option><option value="5">Komisi tertinggi</option><option value="1">Paling relevan</option></select>
+    <button {% if not shopee %}disabled{% endif %}>Cari</button>
+  </form></details>
+</div>
+{% if not rows %}<div class="card"><p class="muted">Belum ada produk. Mulai dengan menambah 3-5 produk yang mau kamu beli dan coba sendiri.</p></div>{% endif %}
+<div class="card" {% if not rows %}style="display:none"{% endif %}>
+<p class="muted">Urutkan: <a href="/produk?sort=skor">skor</a> · <a href="/produk?sort=baru">terbaru</a></p>
+<table>
+<tr><th>Skor</th><th>Produk</th><th>Harga</th><th>Komisi</th><th>Rating</th><th>Terjual</th><th>Naskah</th></tr>
+{% for r in rows %}
+<tr>
+  <td class="score {{ 's-hi' if r.score >= 70 else ('s-mid' if r.score >= 45 else 's-lo') }}">{{ r.score }}</td>
+  <td><a href="/produk/{{ r.id }}">{{ r.name }}</a><div class="muted" style="font-size:12px">{{ r.platform }} · {{ r.status }}{% if r.bad %} · <span class="warnbox">{{ r.bad|join(", ") }}</span>{% endif %}</div></td>
+  <td>{{ r.price|rp if r.price else "-" }}</td><td>{{ r.commission ~ "%" if r.commission else "-" }}</td>
+  <td>{{ r.rating or "-" }}</td><td>{{ r.sold or "-" }}</td><td>{{ r.nscripts }}</td>
+</tr>
+{% endfor %}
+</table></div>
+{% endblock %}

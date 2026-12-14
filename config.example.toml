@@ -1,0 +1,20 @@
+# Pengaturan Afiliasi. Kunci AI, suara, dan Shopee paling gampang diisi lewat halaman Pengaturan di dashboard.
+# Semua yang tidak ditulis di sini memakai nilai default (lihat afiliasi/config.py).
+
+[filter]
+min_price = 25000
+max_price = 150000
+min_commission = 10.0
+min_rating = 4.7
+min_sold = 100
+
+[ai]
+engine = "auto"   # auto | gemini | groq | ollama | template
+
+[voice]
+engine = "edge"   # edge (Microsoft, butuh internet) | say (suara Mac, offline)
+edge_voice = "id-ID-GadisNeural"
+
+[video]
+font = "Arial Black"
+hook_seconds = 3.0

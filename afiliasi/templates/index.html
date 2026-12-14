@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Alur kerja harian</h2>
+  <ol>
+    <li><b>Produk</b>: tambah produk (manual, import CSV, atau cari di Shopee). Pilih yang skornya hijau.</li>
+    <li><b>Naskah</b>: buka produk, tulis catatan jujur kamu, klik <b>Buat naskah</b>. Pilih naskah yang paling enak.</li>
+    <li><b>Rekam</b>: rekam produk pakai HP sesuai daftar adegan (tangan saja, tanpa wajah). Kirim videonya ke Mac (AirDrop).</li>
+    <li><b>Video</b>: pilih rekaman di bawah naskah, klik <b>Buat video</b>. Suara, subtitle, dan hook dibuat otomatis.</li>
+    <li><b>Upload</b>: buka <a href="/siap">Siap Upload</a>, salin caption, upload di TikTok / Shopee Video, pasang produk di keranjang.</li>
+  </ol>
+  <p class="muted">Upload tetap manual: TikTok tidak mengizinkan aplikasi luar memasang keranjang kuning, dan posting otomatis massal bisa bikin akun kena sanksi.</p>
+</div>
+<div class="grid">
+  <div class="card"><div class="muted">Produk</div><div class="score">{{ stats.p }}</div></div>
+  <div class="card"><div class="muted">Naskah</div><div class="score">{{ stats.s }}</div></div>
+  <div class="card"><div class="muted">Video jadi / diposting</div><div class="score">{{ stats.v }} / {{ stats.posted }}</div></div>
+  <div class="card"><div class="muted">Pesanan / komisi (isi sendiri)</div><div class="score">{{ stats.orders }} / {{ stats.earned|rp }}</div></div>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Kalender jualan</h3>
+  <table>
+  {% for c in cal %}<tr><td style="white-space:nowrap">{{ c.date }}</td><td><b>{{ c.name }}</b>
+    {% if c.days > 0 %}<span class="pill">{{ c.days }} hari lagi</span>{% elif c.days == 0 %}<span class="pill running">hari ini</span>{% else %}<span class="pill">sedang berjalan</span>{% endif %}
+    <div class="muted">{{ c.tip }}</div></td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Status mesin</h3>
+  <p>Penulis naskah: <b>{{ {"gemini":"Gemini (AI gratis)","groq":"Groq (AI gratis)","ollama":"Ollama (AI lokal)","template":"Template (tanpa AI)"}[engine] }}</b>
+    {% if engine == "template" %}<span class="muted"> · Naskah lebih bagus pakai AI gratis: isi kunci Gemini di <a href="/pengaturan">Pengaturan</a>.</span>{% endif %}</p>
+  <p>Suara: <b>{{ "Microsoft (gratis, butuh internet)" if voice == "edge" else "Suara Mac (offline)" }}</b></p>
+  <p>Shopee Open API: <b>{{ "tersambung" if shopee else "belum" }}</b> <span class="muted">(bisa setelah akun Shopee Affiliate disetujui)</span></p>
+</div>
+{% endblock %}
