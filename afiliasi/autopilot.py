@@ -72,6 +72,8 @@ def make_one(engine: str | None = None) -> str:
     cands.sort(key=lambda x: -x[0])
     for _, p in cands:
         if not ai_video.product_images(cfg["general"]["data_dir"], p):
+            ai_video.auto_images(cfg["general"]["data_dir"], p)
+        if not ai_video.product_images(cfg["general"]["data_dir"], p):
             continue
         used = {r["angle"] for r in db.q("SELECT angle FROM scripts WHERE product_id=?", (p["id"],))}
         for angle in [a for a in ANGLE_ORDER if a not in used] + ANGLE_ORDER:
@@ -87,6 +89,37 @@ def make_one(engine: str | None = None) -> str:
 
 
 research_state = {"running": False}
+
+
+def find_products() -> None:
+    """One button: take Claude's research (cloud file + Claude Code on this Mac if installed), score it,
+    and look for product photos. Nothing to type."""
+    if research_state["running"]:
+        return
+    research_state["running"] = True
+    cfg = load()
+    total = 0
+    try:
+        _log("Mengambil hasil riset produk dari Claude...")
+        try:
+            total += fetch_ideas()
+        except Exception as e:  # noqa: BLE001
+            _log(f"File riset belum bisa diambil ({e}), lanjut...")
+        if claude_code.available():
+            _log("Claude Code sedang riset produk viral di web (3-10 menit)...")
+            try:
+                total += import_ideas(json.dumps(claude_code.research(cfg["autopilot"]["niche"])).encode())
+            except Exception as e:  # noqa: BLE001
+                _log(f"Riset Claude Code gagal: {e}")
+        _log("Mencari foto produk...")
+        nofoto = 0
+        for p in db.q("SELECT * FROM products WHERE status NOT IN ('hapus','stop')"):
+            if not ai_video.product_images(cfg["general"]["data_dir"], p):
+                if not ai_video.auto_images(cfg["general"]["data_dir"], p):
+                    nofoto += 1
+        _log(f"Selesai: {total} produk baru." + (f" {nofoto} produk belum dapat foto (upload manual di halaman produknya)." if nofoto else ""))
+    finally:
+        research_state["running"] = False
 
 
 def research_now(niche: str) -> None:
@@ -113,14 +146,7 @@ def _loop() -> None:
             if str(a["enabled"]) == "1" and dt.datetime.now().hour >= int(a["start_hour"]):
                 if fetched_day != dt.date.today():
                     fetched_day = dt.date.today()
-                    try:
-                        n = fetch_ideas()
-                        if n:
-                            _log(f"{n} produk baru dari riset Claude ditambahkan")
-                    except Exception:  # noqa: BLE001  no ideas file yet: fine
-                        pass
-                    if str(a["claude_research"]) == "1" and claude_code.available():
-                        research_now(a["niche"])
+                    find_products()
                 if _made_today() < int(a["videos_per_day"]) and not worker.busy():
                     _log(make_one())
         except Exception as e:  # noqa: BLE001

@@ -13,6 +13,8 @@ import json
 import os
 import ssl
 import subprocess
+import re
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -45,6 +47,72 @@ def download(url: str, dest: Path, timeout: int = 120) -> Path:
         while chunk := r.read(1 << 20):
             f.write(chunk)
     return dest
+
+
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def _get(url: str, headers: dict | None = None, timeout: int = 20) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout, context=_ctx()) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def og_image(link: str) -> str:
+    """The product photo that the shop page shares (og:image)."""
+    html = _get(link)
+    m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', html) or \
+        re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image', html)
+    return m.group(1).replace("&amp;", "&") if m else ""
+
+
+def search_images(query: str, n: int = 3) -> list[str]:
+    """Best effort: DuckDuckGo image search (no key)."""
+    q = urllib.parse.quote(query)
+    page = _get(f"https://duckduckgo.com/?q={q}&iax=images&ia=images")
+    m = re.search(r'vqd=["\']?([\d-]+)', page)
+    if not m:
+        return []
+    data = json.loads(_get(f"https://duckduckgo.com/i.js?l=id-id&o=json&q={q}&vqd={m.group(1)}&f=,,,,,&p=1",
+                           {"Referer": "https://duckduckgo.com/"}))
+    out = []
+    for r in data.get("results", []):
+        u = r.get("image", "")
+        if u.startswith("http") and (r.get("width") or 0) >= 400:
+            out.append(u)
+        if len(out) >= n:
+            break
+    return out
+
+
+def auto_images(data_dir: Path, product: dict, n: int = 3) -> int:
+    """Find product photos by itself: shop page photo first, then image search. Returns photos saved."""
+    folder = data_dir / "foto" / str(product["id"])
+    folder.mkdir(parents=True, exist_ok=True)
+    urls = []
+    if product.get("link"):
+        try:
+            u = og_image(product["link"])
+            if u:
+                urls.append(u)
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        urls += search_images(product["name"] + " produk", n)
+    except Exception:  # noqa: BLE001
+        pass
+    saved = 0
+    for i, u in enumerate(dict.fromkeys(urls)):
+        if saved >= n:
+            break
+        dest = folder / f"auto{i:02d}.jpg"
+        try:
+            download(u, dest, 30)
+            subprocess.run(["ffprobe", "-v", "error", str(dest)], check=True, capture_output=True)
+            saved += 1
+        except Exception:  # noqa: BLE001
+            dest.unlink(missing_ok=True)
+    return saved
 
 
 def product_images(data_dir: Path, product: dict) -> list[Path]:

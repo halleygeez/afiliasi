@@ -29,7 +29,7 @@
   <h3 style="margin-top:0">Jalankan sekarang</h3>
   <div class="row">
     <form method="post" action="/autopilot/sekarang"><button>Buat 1 video sekarang</button></form>
-    <form method="post" action="/autopilot/riset"><button class="ghost" {% if not cc or researching %}disabled{% endif %}>{{ "Claude sedang riset..." if researching else "Riset produk dengan Claude sekarang" }}</button></form>
+    <form method="post" action="/autopilot/riset"><button class="ghost" {% if researching %}disabled{% endif %}>{{ "Sedang mencari produk..." if researching else "Cari produk otomatis sekarang" }}</button></form>
   </div>
   <details style="margin-top:10px"><summary class="muted">Import file ide produk (JSON dari Claude)</summary>
   <form method="post" action="/autopilot/ide" enctype="multipart/form-data" class="row" style="margin-top:8px">

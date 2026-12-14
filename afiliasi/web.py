@@ -75,7 +75,8 @@ def product_list(request: Request, sort: str = "skor"):
     if sort == "skor":
         rows.sort(key=lambda r: -r["score"])
     return templates.TemplateResponse(request, "products.html", {
-        "rows": rows, "sort": sort, "shopee": bool(c["shopee"]["app_id"]), "f": c["filter"]})
+        "rows": rows, "sort": sort, "shopee": bool(c["shopee"]["app_id"]), "f": c["filter"],
+        "ap": autopilot.status, "busy": autopilot.research_state["running"], "refresh": autopilot.research_state["running"]})
 
 
 @app.post("/produk/tambah")
@@ -274,8 +275,14 @@ def autopilot_now():
 
 @app.post("/autopilot/riset")
 def autopilot_research():
-    threading.Thread(target=autopilot.research_now, args=(load()["autopilot"]["niche"],), daemon=True).start()
+    threading.Thread(target=autopilot.find_products, daemon=True).start()
     return _go("/autopilot")
+
+
+@app.post("/produk/otomatis")
+def products_auto():
+    threading.Thread(target=autopilot.find_products, daemon=True).start()
+    return _go("/produk")
 
 
 @app.post("/autopilot/ide")
