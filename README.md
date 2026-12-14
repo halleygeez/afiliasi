@@ -24,6 +24,11 @@ Data kamu (pengaturan, database, video jadi) ada di `~/Afiliasi`. Kalau Klipin s
   menulis naskah dan untuk riset produk viral harian lewat web search (`claude -p`, memakai kuota paket Claude). Hasil riset juga bisa
   dibaca dari `ide/latest.json` di repo ini.
 
+## Belajar dari video viral (v0.3)
+Menu **Video Viral**: tempel link TikTok/Shorts (atau minta Claude Code mencarikan). Tiap video didownload (yt-dlp), ditranskrip
+(faster-whisper small, CPU), dihitung hook, durasi, tempo bicara, ganti adegan, hashtag. Ringkasannya jadi **panduan gaya** yang
+otomatis dipakai saat menulis naskah (Claude/Gemini/Groq/Ollama). Video hanya dipelajari, tidak disimpan.
+
 ## Fitur
 - **Produk**: tambah manual, import CSV (Shopee Affiliate, FindNiche, EchoTik, Kalodata, Google Sheets), atau cari lewat
   Shopee Affiliate Open API (setelah akun affiliate disetujui). Skor 0-100: harga Rp25-150 rb, komisi ≥10%, rating ≥4,7, terjual.

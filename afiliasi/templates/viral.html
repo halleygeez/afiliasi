@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Belajar dari video viral</h2>
+  <p>Tempel link video affiliate yang viral (TikTok, YouTube Shorts, dll). Afiliasi akan mendownload, mendengarkan, dan menghitung:
+  hook pembuka, durasi, tempo bicara, kecepatan ganti adegan, dan hashtag. Hasilnya jadi <b>panduan gaya</b> yang dipakai setiap kali menulis naskah.</p>
+  <form method="post" action="/viral/tambah">
+    <textarea name="links" rows="4" style="width:100%" placeholder="https://www.tiktok.com/@akun/video/123...&#10;satu link per baris"></textarea>
+    <p><button>Pelajari video ini</button></p>
+  </form>
+  <form method="post" action="/viral/cari" class="row">
+    <input name="niche" value="{{ niche }}" placeholder="niche, contoh: perlengkapan dapur" style="flex:1">
+    <button class="ghost" {% if not cc %}disabled title="Pasang Claude Code dulu (Pengaturan)"{% endif %}>Cari video viral pakai Claude</button>
+  </form>
+  {% if busy.msg %}<p class="muted">{{ busy.msg }}</p>{% endif %}
+  <p class="muted" style="font-size:13px">Video pertama agak lama (download model pengenal suara sekitar 500 MB, sekali saja). Videonya hanya dipelajari, tidak disimpan dan tidak diupload ulang.</p>
+</div>
+{% if st %}
+<div class="grid">
+  <div class="card"><div class="muted">Video dipelajari</div><div class="score">{{ st.n }}</div></div>
+  <div class="card"><div class="muted">Durasi rata-rata</div><div class="score">{{ st.duration }} dtk</div></div>
+  <div class="card"><div class="muted">Tempo bicara</div><div class="score">{{ st.wps }} kata/dtk</div></div>
+  <div class="card"><div class="muted">Ganti adegan</div><div class="score">{{ st.cuts }} / 10 dtk</div></div>
+</div>
+{% endif %}
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h3 style="margin:0">Panduan gaya (dipakai penulis naskah)</h3>
+    <form method="post" action="/viral/panduan"><button class="ghost">Perbarui panduan</button></form></div>
+  {% if guide %}<pre style="white-space:pre-wrap;font:inherit">{{ guide }}</pre>{% else %}<p class="muted">Belum ada. Pelajari minimal 5 video dulu.</p>{% endif %}
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Video yang dipelajari</h3>
+  {% if not rows %}<p class="muted">Belum ada.</p>{% endif %}
+  <table>
+  {% for r in rows %}<tr>
+    <td style="max-width:420px"><a href="{{ r.url }}" target="_blank">{{ (r.title or r.url)[:80] }}</a>
+      {% if r.hook %}<div class="muted">Hook: "{{ r.hook }}"</div>{% endif %}
+      {% if r.error %}<div class="err">{{ r.error }}</div>{% endif %}</td>
+    <td><span class="pill {{ 'done' if r.status=='selesai' else ('error' if r.status=='gagal' else 'running') }}">{{ r.status }}</span></td>
+    <td class="muted">{% if r.status == 'selesai' %}{{ "{:,}".format(r.views).replace(",", ".") }} views · {{ r.duration|round|int }} dtk · {{ r.wps }} kata/dtk · {{ r.cuts }} adegan/10dtk{% endif %}</td>
+    <td class="row">{% if r.status == 'gagal' %}<form method="post" action="/viral/{{ r.id }}/ulang"><button class="ghost" style="font-size:12px;padding:4px 8px">ulang</button></form>{% endif %}
+      <form method="post" action="/viral/{{ r.id }}/hapus"><button class="ghost" style="font-size:12px;padding:4px 8px">hapus</button></form></td>
+  </tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

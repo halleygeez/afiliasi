@@ -37,7 +37,7 @@ Aturan WAJIB (melanggar = akun kena sanksi):
 - Wajib sebut minimal 1 kekurangan atau catatan jujur.
 - Jangan arahkan ke WhatsApp/DM/luar aplikasi.
 - Hook maksimal 8 kata, harus bikin orang berhenti scroll dalam 3 detik.
-- Voice-over 45-80 kata (sekitar 20-35 detik dibaca)."""
+- Voice-over 45-80 kata (sekitar 20-35 detik dibaca), kecuali panduan gaya di bawah menyebut jumlah kata lain."""
 
 
 AI_RULE = """
@@ -47,8 +47,17 @@ Jangan pakai kalimat pengalaman pribadi ("aku udah coba", "aku pakai seminggu").
 "shots" = 3-4 deskripsi gerakan kamera untuk video AI dari foto produk."""
 
 
+def _style() -> str:
+    try:
+        from . import viral
+        g = viral.guide()
+    except Exception:  # noqa: BLE001
+        g = ""
+    return f"\nPANDUAN GAYA dari video viral yang sudah dipelajari (ikuti polanya, jangan salin kalimatnya):\n{g}\n" if g else ""
+
+
 def _prompt(p: dict, angle: str, ai: bool = False) -> str:
-    return f"""{SYSTEM}{AI_RULE if ai else ""}
+    return f"""{SYSTEM}{AI_RULE if ai else ""}{_style()}
 
 Produk: {p['name']}
 Kategori: {p.get('category') or '-'}

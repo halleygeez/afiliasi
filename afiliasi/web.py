@@ -13,14 +13,16 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from . import ai_video, autopilot, claude_code, db, products, updater, worker, writer
+from . import ai_video, autopilot, viral, claude_code, db, products, updater, worker, writer
 from .config import HOME, load, set_value
 
 HERE = Path(__file__).resolve().parent
 cfg = load()
 db.init(cfg["general"]["data_dir"])
+viral.init()
 worker.start()
 autopilot.start()
+viral.start(load)
 
 app = FastAPI(title="Afiliasi")
 templates = Jinja2Templates(directory=str(HERE / "templates"))
@@ -283,6 +285,53 @@ async def autopilot_ideas(request: Request, file: UploadFile = File(...)):
     except Exception as e:  # noqa: BLE001
         return _msg(request, "Import gagal", str(e), "/autopilot")
     return _msg(request, "Selesai", f"{n} produk baru ditambahkan.", "/produk")
+
+
+# ---------- viral study ----------
+@app.get("/viral")
+def viral_page(request: Request):
+    rows = db.q("SELECT * FROM viral ORDER BY views DESC, id DESC")
+    return templates.TemplateResponse(request, "viral.html", {
+        "rows": rows, "st": viral.stats(), "guide": viral.guide(), "busy": viral._busy, "cc": claude_code.available(),
+        "niche": load()["autopilot"]["niche"],
+        "refresh": any(r["status"] in ("antri", "proses") for r in rows) or bool(viral._busy["msg"])})
+
+
+@app.post("/viral/tambah")
+def viral_add(links: str = Form("")):
+    viral.add_links(links)
+    return _go("/viral")
+
+
+@app.post("/viral/cari")
+def viral_find(niche: str = Form("")):
+    def job():
+        viral._busy["msg"] = "Claude Code sedang mencari video viral (3-10 menit)..."
+        try:
+            n = viral.find_links(niche)
+            viral._busy["msg"] = f"Claude menemukan {n} video baru, sedang dipelajari." if n else "Claude tidak menemukan link baru."
+        except Exception as e:  # noqa: BLE001
+            viral._busy["msg"] = f"Cari video gagal: {e}"
+    threading.Thread(target=job, daemon=True).start()
+    return _go("/viral")
+
+
+@app.post("/viral/panduan")
+def viral_guide():
+    threading.Thread(target=viral.make_guide, args=(load(),), daemon=True).start()
+    return _go("/viral")
+
+
+@app.post("/viral/{vid}/hapus")
+def viral_delete(vid: int):
+    db.run("DELETE FROM viral WHERE id=?", (vid,))
+    return _go("/viral")
+
+
+@app.post("/viral/{vid}/ulang")
+def viral_retry(vid: int):
+    db.update("viral", vid, status="antri", error="")
+    return _go("/viral")
 
 
 # ---------- ready to upload ----------
