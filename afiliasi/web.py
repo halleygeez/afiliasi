@@ -311,6 +311,15 @@ def autopilot_now():
     return _go("/autopilot")
 
 
+@app.post("/autopilot/semua")
+def autopilot_all(hook_test: str = Form("1")):
+    def job():
+        autopilot._log("Menyiapkan semua video...")
+        autopilot._log(autopilot.make_all(hook_test=hook_test == "1"))
+    threading.Thread(target=job, daemon=True).start()
+    return _go("/autopilot")
+
+
 @app.post("/autopilot/riset")
 def autopilot_research():
     threading.Thread(target=autopilot.find_products, daemon=True).start()

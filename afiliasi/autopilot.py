@@ -28,21 +28,37 @@ def _log(msg: str) -> None:
 
 def import_ideas(raw: bytes) -> int:
     """Format: {"date": "...", "products": [{"name", "platform", "link", "price", "commission", "rating", "sold",
-    "category", "notes", "image"}]}. Products already in the list (same name) are skipped."""
+    "category", "notes", "image", "scripts": [{"angle", "hook", "hooks", "body", "cta", "caption"}]}]}.
+    New products are added; ready-made scripts are attached to new and existing products (no duplicates)."""
     data = json.loads(raw)
     n = 0
     for p in data.get("products", []):
         name = str(p.get("name", "")).strip()[:200]
-        if not name or db.one("SELECT id FROM products WHERE lower(name)=lower(?)", (name,)):
+        if not name:
             continue
-        db.insert("products", {
-            "name": name, "platform": p.get("platform", "tiktok"), "link": p.get("link", ""),
-            "price": int(products._num(p.get("price"))), "commission": products._num(p.get("commission")),
-            "rating": products._num(p.get("rating")), "sold": int(products._num(p.get("sold"))),
-            "category": p.get("category", ""), "notes": p.get("notes", ""), "image": p.get("image", ""),
-            "source": f"claude {data.get('date', '')}".strip(),
-        })
-        n += 1
+        row = db.one("SELECT id FROM products WHERE lower(name)=lower(?)", (name,))
+        if row:
+            pid = row["id"]
+        else:
+            pid = db.insert("products", {
+                "name": name, "platform": p.get("platform", "tiktok"), "link": p.get("link", ""),
+                "price": int(products._num(p.get("price"))), "commission": products._num(p.get("commission")),
+                "rating": products._num(p.get("rating")), "sold": int(products._num(p.get("sold"))),
+                "category": p.get("category", ""), "notes": p.get("notes", ""), "image": p.get("image", ""),
+                "source": f"claude {data.get('date', '')}".strip(),
+            })
+            n += 1
+        for sc in p.get("scripts", []):
+            hook = str(sc.get("hook", "")).strip()
+            if not hook or db.one("SELECT id FROM scripts WHERE product_id=? AND hook=?", (pid, hook)):
+                continue
+            text = " ".join(str(sc.get(k, "")) for k in ("body", "hook", "cta", "caption"))
+            db.insert("scripts", {
+                "product_id": pid, "angle": sc.get("angle", "jujur"), "hook": hook, "hooks": sc.get("hooks", [])[:3],
+                "body": sc.get("body", ""), "cta": sc.get("cta", ""), "caption": sc.get("caption", ""),
+                "shots": ["(video AI dari foto produk: tidak perlu rekam)"], "engine": "claude (riset)",
+                "warnings": writer.check(text, True),
+            })
     return n
 
 
@@ -55,6 +71,31 @@ def fetch_ideas() -> int:
 def _made_today() -> int:
     start = dt.datetime.combine(dt.date.today(), dt.time()).timestamp()
     return db.one("SELECT COUNT(*) n FROM videos WHERE auto=1 AND created>=? AND status!='gagal'", (start,))["n"]
+
+
+def make_all(engine: str | None = None, hook_test: bool = True, limit: int = 30) -> str:
+    """Volume mode: one video for every script that has none yet (plus 2 more with the alternative hooks)."""
+    cfg = load()
+    engine = engine or cfg["autopilot"]["engine"]
+    made = 0
+    for s in db.q("""SELECT s.* FROM scripts s JOIN products p ON p.id=s.product_id
+                     WHERE p.status NOT IN ('hapus','stop')
+                     AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.script_id=s.id AND v.status!='gagal')"""):
+        if writer.blocking(json.loads(s["warnings"] or "[]")):
+            continue
+        p = db.one("SELECT * FROM products WHERE id=?", (s["product_id"],))
+        imgs = ai_video.product_images(cfg["general"]["data_dir"], p)
+        if not imgs or ai_video.only_cards(imgs):
+            ai_video.auto_images(cfg["general"]["data_dir"], p)
+        hooks = [s["hook"]] + (json.loads(s["hooks"] or "[]")[:2] if hook_test else [])
+        for h in hooks:
+            if made >= limit:
+                break
+            vid = db.insert("videos", {"product_id": s["product_id"], "script_id": s["id"], "kind": engine, "hook": h,
+                                       "status": "antri", "stage": "Menunggu giliran"})
+            worker.submit(vid, [])
+            made += 1
+    return f"{made} video masuk antrean (mode volume, {engine})." if made else "Semua naskah sudah punya video."
 
 
 def make_one(engine: str | None = None) -> str:

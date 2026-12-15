@@ -23,12 +23,15 @@
     <label>Niche / tema riset <input name="niche" value="{{ a.niche }}" placeholder="contoh: perlengkapan rumah, dapur, dan persiapan Ramadan" style="width:100%"></label>
     <p><button>Simpan</button></p>
   </form>
-  <p class="muted">Saran aman: maksimal 2-3 video per hari per akun. Video AI wajib dilabeli AI saat upload.</p>
+  <p class="muted">Saran aman: maksimal 2-3 video per hari per akun. Video AI wajib dilabeli AI saat upload.
+  Mode volume membuat banyak video sekaligus (maks 30 per klik); uploadnya tetap dicicil 2-3 per hari, dan video dengan hook berbeda untuk produk yang sama jangan diupload di hari yang sama.</p>
 </div>
 <div class="card">
   <h3 style="margin-top:0">Jalankan sekarang</h3>
   <div class="row">
     <form method="post" action="/autopilot/sekarang"><button>Buat 1 video sekarang</button></form>
+    <form method="post" action="/autopilot/semua" class="row"><button>Mode volume: buat video dari SEMUA naskah</button>
+      <label style="margin:0"><input type="checkbox" name="hook_test" value="1" checked> 3 hook per naskah</label></form>
     <form method="post" action="/autopilot/riset"><button class="ghost" {% if researching %}disabled{% endif %}>{{ "Sedang mencari produk..." if researching else "Cari produk otomatis sekarang" }}</button></form>
   </div>
   <details style="margin-top:10px"><summary class="muted">Import file ide produk (JSON dari Claude)</summary>

@@ -12,7 +12,31 @@
    "sold": 436000,
    "link": "",
    "image": "",
-   "notes": "Pouch serut untuk simpan sepatu biar gak kuning dan gak kotorin isi koper. Multifungsi buat traveling dan mudik. Kekurangan: ukurannya pas untuk 1 pasang sepatu, sepatu boot gak muat."
+   "notes": "Pouch serut untuk simpan sepatu biar gak kuning dan gak kotorin isi koper. Multifungsi buat traveling dan mudik. Kekurangan: ukurannya pas untuk 1 pasang sepatu, sepatu boot gak muat.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Koper bau sepatu pas mudik?",
+     "hooks": [
+      "Sepatu putih kamu cepat kuning?",
+      "Isi koper kotor gara-gara sepatu?"
+     ],
+     "body": "Koper bau sepatu pas mudik? Masalahnya biasanya satu: sepatu ditaruh campur sama baju. Pouch serut ini dibuat khusus buat sepatu, jadi debu dan baunya gak nempel ke pakaian. Tapi yang paling bikin orang beli lagi: bahannya bantu sepatu putih gak gampang kuning. Catatannya, satu pouch pas buat satu pasang, sepatu boot gak muat.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Koper bau sepatu pas mudik? 👀 #mudik #barangtravel #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "harga",
+     "hook": "Barang murah yang dicari pas mudik",
+     "hooks": [
+      "Kecil, tapi koper jadi rapi",
+      "Jangan mudik sebelum punya ini"
+     ],
+     "body": "Barang murah yang dicari pas mudik ternyata bukan koper baru, tapi ini. Pouch serut buat sepatu: tinggal masukin, tarik talinya, masuk koper. Bisa juga buat sandal, charger, atau baju kotor. Dan yang jarang orang tahu, ini bikin sepatu putih lebih awet. Kekurangannya, ukurannya cuma muat satu pasang.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Barang murah yang dicari pas mudik 👀 #mudik #barangtravel #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Lampu Proyektor Langit Berbintang Aurora Borealis",
@@ -24,7 +48,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Bikin langit-langit kamar kayak aurora dan bintang, banyak dipakai buat konten kamar aesthetic. Kekurangan: efeknya paling bagus di ruangan gelap."
+   "notes": "Bikin langit-langit kamar kayak aurora dan bintang, banyak dipakai buat konten kamar aesthetic. Kekurangan: efeknya paling bagus di ruangan gelap.",
+   "scripts": [
+    {
+     "angle": "demo",
+     "hook": "Kamar biasa jadi kayak langit aurora",
+     "hooks": [
+      "Lampu ini bikin kamar beda total",
+      "Kenapa konten kamar aesthetic pakai ini?"
+     ],
+     "body": "Kamar biasa jadi kayak langit aurora, cuma pakai satu lampu kecil ini. Nyalain, arahkan ke langit-langit, dan warnanya bergerak pelan kayak aurora sungguhan. Banyak yang pakai buat konten kamar atau teman tidur. Tapi tunggu, ada satu syarat biar efeknya maksimal: ruangannya harus gelap. Kalau lampu kamar masih nyala, efeknya jadi kurang kelihatan.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Kamar biasa jadi kayak langit aurora 👀 #kamaraesthetic #dekorkamar #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "masalah",
+     "hook": "Susah tidur karena kamar terlalu terang?",
+     "hooks": [
+      "Kamar kamu kelihatan membosankan?",
+      "Kado murah tapi bikin melongo"
+     ],
+     "body": "Susah tidur karena lampu kamar terlalu terang? Banyak orang ganti ke lampu proyektor ini. Cahayanya lembut, warnanya bisa diatur, dan langit-langit berubah jadi bintang dan aurora. Yang bikin kaget, ini juga sering dijadikan kado karena reaksi orangnya pasti 'wah'. Catatannya, efeknya paling cantik di ruangan yang benar-benar gelap.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Susah tidur karena kamar terlalu terang? 👀 #kamaraesthetic #dekorkamar #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Hygiene Cloth Stain Remover Pembersih Noda Pakaian",
@@ -36,7 +84,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Penghilang noda membandel di baju, viral karena video sebelum-sesudah. Kekurangan: noda lama perlu direndam lebih lama."
+   "notes": "Penghilang noda membandel di baju, viral karena video sebelum-sesudah. Kekurangan: noda lama perlu direndam lebih lama.",
+   "scripts": [
+    {
+     "angle": "demo",
+     "hook": "Noda di baju putih, lihat bedanya",
+     "hooks": [
+      "Baju kesayangan kena noda? Jangan dibuang dulu",
+      "Kenapa ini viral di TikTok?"
+     ],
+     "body": "Noda di baju putih, lihat bedanya. Ini pembersih noda yang lagi ramai karena video sebelum-sesudahnya. Caranya simpel: oleskan ke noda, diamkan sebentar, lalu cuci seperti biasa. Tapi ada satu hal yang perlu kamu tahu biar gak kecewa: noda yang sudah lama butuh waktu rendam lebih lama, gak langsung hilang sekali usap.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Noda di baju putih, lihat bedanya 👀 #tipsrumah #bajuputih #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "masalah",
+     "hook": "Baju kesayangan kena noda membandel?",
+     "hooks": [
+      "Noda kopi, kecap, tinta, gimana?",
+      "Sebelum buang baju, coba ini dulu"
+     ],
+     "body": "Baju kesayangan kena noda membandel? Sebelum dibuang, banyak orang coba pembersih noda ini dulu. Dioles di bagian yang kotor, ditunggu sebentar, baru dicuci. Dan yang jarang orang tahu, hasilnya paling bagus kalau nodanya masih baru. Untuk noda lama, rendam lebih lama dan ulangi kalau perlu.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Baju kesayangan kena noda membandel? 👀 #tipsrumah #bajuputih #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Syamsiar Hijab Bandana Jersey Premium",
@@ -48,7 +120,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Hijab instan jersey, praktis buat aktivitas harian dan olahraga. Kekurangan: pilihan warnanya cepat habis."
+   "notes": "Hijab instan jersey, praktis buat aktivitas harian dan olahraga. Kekurangan: pilihan warnanya cepat habis.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Hijab berantakan pas olahraga?",
+     "hooks": [
+      "Hijab instan yang gak perlu peniti",
+      "Buru-buru tapi tetap rapi"
+     ],
+     "body": "Hijab berantakan pas olahraga atau buru-buru? Hijab bandana jersey ini tinggal dipakai, gak perlu peniti, dan bahannya melar jadi pas di kepala. Cocok buat lari, kerja, atau nganter anak sekolah. Tapi yang paling sering bikin orang kehabisan: warna-warna favoritnya cepat sold out, jadi cek dulu warna yang masih ada.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Hijab berantakan pas olahraga? 👀 #hijabinstan #ootdhijab #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "harga",
+     "hook": "Hijab murah yang dipakai tiap hari",
+     "hooks": [
+      "Satu hijab buat semua aktivitas",
+      "Kenapa banyak yang beli lebih dari satu?"
+     ],
+     "body": "Hijab murah yang dipakai tiap hari biasanya bukan yang paling mahal, tapi yang paling praktis. Model bandana jersey ini tinggal slup, langsung rapi, dan nyaman dipakai lama. Makanya banyak yang beli lebih dari satu warna. Catatannya, warna populer sering habis, jadi kalau lihat warna yang kamu mau, jangan ditunda.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Hijab murah yang dipakai tiap hari 👀 #hijabinstan #ootdhijab #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Mainan Edukasi Roda Asah Otak",
@@ -60,7 +156,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Mainan edukasi untuk melatih fokus dan motorik anak, cocok jadi kado. Kekurangan: anak kecil tetap perlu didampingi."
+   "notes": "Mainan edukasi untuk melatih fokus dan motorik anak, cocok jadi kado. Kekurangan: anak kecil tetap perlu didampingi.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Anak kecanduan HP? Coba alihkan ke ini",
+     "hooks": [
+      "Kado anak yang bukan cuma lucu",
+      "Mainan ini bikin anak fokus lama"
+     ],
+     "body": "Anak kecanduan HP? Banyak orang tua coba alihkan ke mainan roda asah otak ini. Anak diajak memutar dan menyusun, jadi melatih fokus dan gerak tangan. Bentuknya warna-warni jadi anak penasaran. Tapi ingat satu hal penting: untuk anak kecil tetap harus didampingi, jangan ditinggal main sendiri.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Anak kecanduan HP? Coba alihkan ke ini 👀 #mainananak #kadoanak #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "harga",
+     "hook": "Kado anak yang bukan cuma lucu",
+     "hooks": [
+      "Mainan murah tapi ada manfaatnya",
+      "Bingung cari kado buat ponakan?"
+     ],
+     "body": "Kado anak yang bukan cuma lucu, tapi juga ada manfaatnya. Mainan edukasi ini mengajak anak berpikir sambil main, jadi bukan sekadar dipajang. Harganya ramah dompet, cocok buat kado ulang tahun atau Lebaran. Catatannya, pilih sesuai umur anak dan tetap dampingi saat main.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Kado anak yang bukan cuma lucu 👀 #mainananak #kadoanak #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Toples Kaca Kue Lebaran Tutup Kayu Set",
@@ -72,7 +192,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Toples kaca bening tutup kayu buat kue kering Lebaran, bikin meja tamu kelihatan rapi. Kekurangan: kaca jadi harus hati-hati saat dicuci."
+   "notes": "Toples kaca bening tutup kayu buat kue kering Lebaran, bikin meja tamu kelihatan rapi. Kekurangan: kaca jadi harus hati-hati saat dicuci.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Meja tamu Lebaran kelihatan berantakan?",
+     "hooks": [
+      "Toples ini bikin kue kering kelihatan mahal",
+      "Siapin dari sekarang sebelum Lebaran"
+     ],
+     "body": "Meja tamu Lebaran kelihatan berantakan? Kadang masalahnya bukan kuenya, tapi toplesnya. Toples kaca bening tutup kayu ini bikin kue kering kelihatan lebih rapi dan mahal. Satu set langsung seragam di meja. Tapi karena bahannya kaca, hati-hati waktu dicuci dan jangan sampai jatuh.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Meja tamu Lebaran kelihatan berantakan? 👀 #lebaran #kuelebaran #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "harga",
+     "hook": "Kue kering murah, toplesnya bikin mewah",
+     "hooks": [
+      "Rahasia meja Lebaran yang aesthetic",
+      "Kenapa orang ganti toples plastik ke ini?"
+     ],
+     "body": "Kue kering murah pun kelihatan mewah kalau toplesnya kayak gini. Kaca bening, tutup kayu, dan bentuknya seragam satu set. Banyak yang ganti dari toples plastik karena lebih rapi buat difoto dan dipajang. Kekurangannya cuma satu: kaca harus dicuci pelan-pelan biar gak pecah.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Kue kering murah, toplesnya bikin mewah 👀 #lebaran #kuelebaran #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Mukena Travel Parasut Ringan",
@@ -84,7 +228,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Mukena bahan parasut ringan, bisa dilipat kecil ke pouch, cocok buat tarawih dan mudik. Kekurangan: bahan parasut agak kurang adem dibanding katun."
+   "notes": "Mukena bahan parasut ringan, bisa dilipat kecil ke pouch, cocok buat tarawih dan mudik. Kekurangan: bahan parasut agak kurang adem dibanding katun.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Bawa mukena tebal pas mudik? Ribet",
+     "hooks": [
+      "Mukena yang muat di tas kecil",
+      "Tarawih di masjid jadi lebih praktis"
+     ],
+     "body": "Bawa mukena tebal pas mudik itu ribet. Mukena travel bahan parasut ini ringan dan bisa dilipat kecil ke pouch-nya, jadi muat di tas kecil. Cocok buat tarawih, kerja, atau perjalanan jauh. Tapi ada yang perlu kamu tahu: bahan parasut memang kurang adem dibanding katun, jadi lebih pas buat dibawa-bawa.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Bawa mukena tebal pas mudik? Ribet 👀 #ramadan #mukena #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "harga",
+     "hook": "Mukena yang muat di tas kecil",
+     "hooks": [
+      "Siapin sebelum Ramadan",
+      "Kenapa mukena travel laris tiap Ramadan?"
+     ],
+     "body": "Mukena yang muat di tas kecil ini selalu laris menjelang Ramadan. Ringan, cepat kering, dan tinggal masuk pouch setelah dipakai. Banyak juga yang beli buat hampers. Catatannya, bahan parasut agak kurang adem dibanding katun, jadi buat di rumah mungkin tetap pakai mukena biasa.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Mukena yang muat di tas kecil 👀 #ramadan #mukena #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Lampu Sensor Gerak LED Cas USB",
@@ -96,7 +264,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Nyala otomatis kalau ada gerakan, ditempel tanpa bor di lemari atau tangga, baterai dicas USB. Kekurangan: cahayanya cukup untuk penerangan kecil, bukan lampu utama."
+   "notes": "Nyala otomatis kalau ada gerakan, ditempel tanpa bor di lemari atau tangga, baterai dicas USB. Kekurangan: cahayanya cukup untuk penerangan kecil, bukan lampu utama.",
+   "scripts": [
+    {
+     "angle": "demo",
+     "hook": "Lampu yang nyala sendiri pas kamu lewat",
+     "hooks": [
+      "Lemari gelap? Tempel ini",
+      "Gak perlu cari saklar lagi"
+     ],
+     "body": "Lampu yang nyala sendiri pas kamu lewat. Lampu sensor ini tinggal ditempel tanpa bor di lemari, tangga, atau lorong. Ada gerakan, nyala. Gak ada gerakan, mati sendiri. Dan yang paling praktis, baterainya dicas pakai USB. Catatannya, cahayanya cukup buat penerangan kecil, bukan pengganti lampu utama.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Lampu yang nyala sendiri pas kamu lewat 👀 #rumahrapi #barangrumah #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "masalah",
+     "hook": "Tengah malam cari saklar sampai kesandung?",
+     "hooks": [
+      "Sahur gelap-gelapan ke dapur?",
+      "Lampu kecil yang bikin rumah lebih aman"
+     ],
+     "body": "Tengah malam cari saklar sampai kesandung? Pasang lampu sensor gerak ini di tangga atau dapur. Begitu kamu lewat, langsung nyala, jadi aman buat bangun sahur. Pasangnya cukup ditempel, gak perlu bor. Satu catatan, ini lampu kecil, jadi pas buat penerangan jalan, bukan buat menerangi satu ruangan.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Tengah malam cari saklar sampai kesandung? 👀 #rumahrapi #barangrumah #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Mini Chopper Elektrik USB Penghalus Bumbu",
@@ -108,7 +300,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Penghalus bawang dan bumbu dalam hitungan detik, dicas USB, praktis buat masak sahur. Kekurangan: kapasitas kecil, untuk masakan banyak harus beberapa kali."
+   "notes": "Penghalus bawang dan bumbu dalam hitungan detik, dicas USB, praktis buat masak sahur. Kekurangan: kapasitas kecil, untuk masakan banyak harus beberapa kali.",
+   "scripts": [
+    {
+     "angle": "demo",
+     "hook": "Bawang halus tanpa nangis",
+     "hooks": [
+      "Masak sahur jadi lebih cepat",
+      "Ulekan diganti ini"
+     ],
+     "body": "Bawang halus tanpa nangis. Masukkan bawang atau cabai, tekan tombol, beberapa detik langsung halus. Chopper mini ini dicas pakai USB, jadi gak perlu colokan di dapur. Pas banget buat masak sahur yang buru-buru. Tapi ada batasnya: kapasitasnya kecil, jadi kalau masak banyak harus dihaluskan beberapa kali.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Bawang halus tanpa nangis 👀 #alatdapur #masaksahur #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "masalah",
+     "hook": "Masak sahur selalu telat?",
+     "hooks": [
+      "Ngulek bumbu bikin pegal?",
+      "Alat dapur kecil yang paling sering dipakai"
+     ],
+     "body": "Masak sahur selalu telat karena lama ngulek bumbu? Banyak yang sekarang pakai chopper elektrik mini ini. Bumbu, bawang, sampai daging cincang bisa halus sebentar. Bentuknya kecil, gampang dicuci, dan dicas USB. Catatannya, untuk masakan porsi besar kamu perlu beberapa kali proses.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Masak sahur selalu telat? 👀 #alatdapur #masaksahur #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Rak Dinding Tempel Tanpa Bor Kamar Mandi",
@@ -120,7 +336,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Rak tempel tanpa paku untuk sabun dan sampo, bikin kamar mandi rapi. Kekurangan: dindingnya harus kering dan rata biar lemnya kuat."
+   "notes": "Rak tempel tanpa paku untuk sabun dan sampo, bikin kamar mandi rapi. Kekurangan: dindingnya harus kering dan rata biar lemnya kuat.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Botol sabun berserakan di lantai kamar mandi?",
+     "hooks": [
+      "Kamar mandi rapi tanpa bor",
+      "Anak kos wajib punya ini"
+     ],
+     "body": "Botol sabun berserakan di lantai kamar mandi? Rak tempel ini bisa dipasang tanpa bor dan tanpa paku, cocok buat kos atau rumah kontrakan. Sabun, sampo, dan sikat gigi jadi naik ke dinding. Tapi biar lemnya kuat, ada satu syarat: dindingnya harus kering dan rata saat ditempel.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Botol sabun berserakan di lantai kamar mandi? 👀 #kamarmandi #anakkos #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "demo",
+     "hook": "Pasang rak tanpa bor, lihat caranya",
+     "hooks": [
+      "Rak ini bikin kamar mandi kelihatan luas",
+      "Gak boleh bor dinding kos? Pakai ini"
+     ],
+     "body": "Pasang rak tanpa bor, lihat caranya. Bersihkan dinding, keringkan, tempel, tekan sebentar. Selesai, kamar mandi langsung kelihatan lebih rapi dan luas. Yang sering orang lupa: tunggu lemnya menempel dulu sebelum ditaruh barang berat. Dan pastikan dindingnya rata biar gak gampang lepas.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Pasang rak tanpa bor, lihat caranya 👀 #kamarmandi #anakkos #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "Botol Minum Motivasi 2 Liter dengan Penanda Waktu",
@@ -132,7 +372,31 @@
    "sold": 0,
    "link": "",
    "image": "",
-   "notes": "Botol besar dengan penanda jam minum, bantu ingat minum air, cocok juga buat jaga cairan saat sahur dan buka puasa. Kekurangan: ukurannya besar untuk dibawa di tas kecil."
+   "notes": "Botol besar dengan penanda jam minum, bantu ingat minum air, cocok juga buat jaga cairan saat sahur dan buka puasa. Kekurangan: ukurannya besar untuk dibawa di tas kecil.",
+   "scripts": [
+    {
+     "angle": "masalah",
+     "hook": "Sering lupa minum air seharian?",
+     "hooks": [
+      "Botol ini ngingetin kamu minum",
+      "Puasa gampang haus? Atur minumnya"
+     ],
+     "body": "Sering lupa minum air seharian? Botol dua liter ini ada penanda jamnya, jadi kamu tahu harus minum sampai garis mana. Banyak yang pakai buat kerja atau olahraga. Pas Ramadan, bisa juga buat atur minum dari buka sampai sahur. Kekurangannya, ukurannya besar, jadi kurang pas buat tas kecil.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Sering lupa minum air seharian? 👀 #hidupsehat #ramadan #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "harga",
+     "hook": "Botol murah yang bikin rajin minum",
+     "hooks": [
+      "Satu botol, target minum beres",
+      "Kenapa botol ini banyak di meja kerja?"
+     ],
+     "body": "Botol murah yang bikin rajin minum. Kenapa? Karena ada tulisan penanda waktu di badan botolnya, jadi kamu kayak dikejar target. Kapasitas dua liter, cukup buat seharian di meja kerja. Catatannya, karena besar, botol ini lebih cocok ditaruh di meja daripada dibawa di tas kecil.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Botol murah yang bikin rajin minum 👀 #hidupsehat #ramadan #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   },
   {
    "name": "SCARLETT Eau De Parfum 30ml",
@@ -144,7 +408,32 @@
    "sold": 207000,
    "link": "",
    "image": "",
-   "notes": "Parfum merek lokal yang populer dengan wangi tahan lama, banyak varian aroma. Kekurangan: tiap orang cocok dengan aroma yang beda, sebaiknya baca deskripsi wanginya dulu."
+   "notes": "Parfum merek lokal yang populer dengan wangi tahan lama, banyak varian aroma. Kekurangan: tiap orang cocok dengan aroma yang beda, sebaiknya baca deskripsi wanginya dulu.",
+   "scripts": [
+    {
+     "angle": "harga",
+     "hook": "Parfum lokal yang wanginya awet",
+     "hooks": [
+      "Wangi mahal, merek lokal",
+      "Kenapa parfum ini sering habis?"
+     ],
+     "body": "Parfum lokal yang wanginya awet ini sering jadi incaran. Ukurannya tiga puluh mili, pas dibawa ke mana-mana, dan variannya banyak, dari yang manis sampai yang segar. Tapi ada yang perlu kamu tahu sebelum checkout: tiap orang cocok dengan aroma yang beda, jadi baca dulu deskripsi wanginya biar gak salah pilih.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Parfum lokal yang wanginya awet 👀 #parfumlokal #parfum #racuntiktok #racunshopee #rekomendasi"
+    },
+    {
+     "angle": "masalah",
+     "hook": "Wangi parfum hilang sebelum siang?",
+     "hooks": [
+      "Cari parfum buat Lebaran?",
+      "Kado parfum yang aman buat semua orang"
+     ],
+     "body": "Wangi parfum hilang sebelum siang? Banyak yang pindah ke parfum lokal ini karena dikenal tahan lama. Botolnya kecil, gampang masuk tas, dan pilihan aromanya banyak. Cocok juga buat kado Lebaran. Catatannya, aroma itu selera, jadi pilih varian sesuai deskripsi yang paling kamu suka.",
+     "cta": "Cek keranjang kuning, siapa tahu lagi ada diskon.",
+     "caption": "Wangi parfum hilang sebelum siang? 👀 #parfumlokal #parfum #racuntiktok #racunshopee #rekomendasi"
+    }
+   ]
   }
- ]
+ ],
+ "scripts_note": "Naskah ditulis Claude, gaya 'volume & hook' (referensi @marcoput): 3 hook per naskah untuk diuji."
 }
