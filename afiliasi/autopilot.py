@@ -78,7 +78,7 @@ def make_one(engine: str | None = None) -> str:
         used = {r["angle"] for r in db.q("SELECT angle FROM scripts WHERE product_id=?", (p["id"],))}
         for angle in [a for a in ANGLE_ORDER if a not in used] + ANGLE_ORDER:
             s = writer.write(cfg, p, angle, ai=True)
-            if any(not w.startswith("AI (") for w in s["warnings"]):
+            if writer.blocking(s["warnings"]):
                 continue
             sid = db.insert("scripts", {"product_id": p["id"], **s})
             vid = db.insert("videos", {"product_id": p["id"], "script_id": sid, "kind": engine, "auto": 1,

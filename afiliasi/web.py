@@ -232,11 +232,39 @@ async def script_video(request: Request, sid: int, files: list[UploadFile] = Fil
 
 
 def _blocking(s: dict) -> bool:
-    return any(not w.startswith("AI (") for w in json.loads(s["warnings"] or "[]"))
+    return writer.blocking(json.loads(s["warnings"] or "[]"))
+
+
+@app.post("/naskah/{sid}/hook")
+def script_use_hook(sid: int, hook: str = Form(...)):
+    s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+    alts = [h for h in json.loads(s["hooks"] or "[]") if h != hook] + ([s["hook"]] if s["hook"] else [])
+    body = s["body"]
+    if s["hook"] and body.startswith(s["hook"].rstrip(".?!")):
+        body = hook.rstrip(".?!") + body[len(s["hook"].rstrip(".?!")):]
+    db.update("scripts", sid, hook=hook, hooks=alts[:4], body=body)
+    return _go(f"/produk/{s['product_id']}#s{sid}")
+
+
+@app.post("/produk/naskah-massal")
+def scripts_batch():
+    def job():
+        c = load()
+        rows = db.q("SELECT * FROM products WHERE status NOT IN ('hapus','stop')")
+        rows = [r for r in rows if not db.one("SELECT id FROM scripts WHERE product_id=?", (r["id"],))]
+        rows.sort(key=lambda r: -products.score(r, c["filter"])[0])
+        rows = rows[:10]
+        for i, p in enumerate(rows):
+            autopilot._log(f"Menulis naskah massal {i + 1}/{len(rows)}: {p['name']}")
+            angle = autopilot.ANGLE_ORDER[i % 3]
+            db.insert("scripts", {"product_id": p["id"], **writer.write(c, p, angle, ai=True)})
+        autopilot._log(f"Naskah massal selesai: {len(rows)} naskah baru." if rows else "Semua produk sudah punya naskah.")
+    threading.Thread(target=job, daemon=True).start()
+    return _go("/produk")
 
 
 @app.post("/naskah/{sid}/ai")
-def script_ai_video(request: Request, sid: int, engine: str = Form("gratis")):
+def script_ai_video(request: Request, sid: int, engine: str = Form("gratis"), test: str = Form("")):
     s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
     if not s:
         raise HTTPException(404)
@@ -247,9 +275,12 @@ def script_ai_video(request: Request, sid: int, engine: str = Form("gratis")):
     if not ai_video.product_images(load()["general"]["data_dir"], p):
         return _msg(request, "Butuh foto produk", "Upload 2-4 foto produk dulu (screenshot dari halaman toko juga boleh).",
                     f"/produk/{p['id']}#foto")
-    vid = db.insert("videos", {"product_id": s["product_id"], "script_id": sid, "kind": engine if engine in ("higgsfield", "gratis") else "gratis",
-                               "status": "antri", "stage": "Menunggu giliran"})
-    worker.submit(vid, [])
+    kind = engine if engine in ("higgsfield", "gratis") else "gratis"
+    hooks = [s["hook"]] + (json.loads(s["hooks"] or "[]")[:2] if test == "1" else [])
+    for h in hooks:
+        vid = db.insert("videos", {"product_id": s["product_id"], "script_id": sid, "kind": kind, "hook": h,
+                                   "status": "antri", "stage": "Menunggu giliran"})
+        worker.submit(vid, [])
     return _go(f"/produk/{s['product_id']}#video")
 
 
@@ -367,6 +398,15 @@ def video_file(vid: int, download: int = 0):
                         filename=f"afiliasi-{vid}.mp4" if download else None)
 
 
+@app.get("/video/{vid}/cover")
+def video_cover(vid: int):
+    v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
+    t = Path(v["folder"]) / "cover.jpg" if v and v["folder"] else None
+    if not t or not t.exists():
+        raise HTTPException(404)
+    return FileResponse(t, filename=f"cover-{vid}.jpg")
+
+
 @app.get("/video/{vid}/thumb")
 def video_thumb(vid: int):
     v = db.one("SELECT * FROM videos WHERE id=?", (vid,))
@@ -413,7 +453,10 @@ def results(request: Request):
     rows = db.q("""SELECT p.id, p.name, COUNT(v.id) n, COALESCE(SUM(v.views),0) views, COALESCE(SUM(v.orders),0) orders,
                    COALESCE(SUM(v.earned),0) earned FROM products p JOIN videos v ON v.product_id=p.id
                    WHERE v.status='diposting' GROUP BY p.id ORDER BY earned DESC, orders DESC""")
-    return templates.TemplateResponse(request, "results.html", {"rows": rows})
+    hooks = db.q("""SELECT v.id, v.views, v.orders, v.earned, COALESCE(NULLIF(v.hook,''), s.hook) hook, p.name pname
+                    FROM videos v JOIN scripts s ON s.id=v.script_id JOIN products p ON p.id=v.product_id
+                    WHERE v.status='diposting' ORDER BY v.views DESC LIMIT 30""")
+    return templates.TemplateResponse(request, "results.html", {"rows": rows, "hooks": hooks})
 
 
 # ---------- settings ----------
@@ -427,14 +470,15 @@ def settings(request: Request):
 @app.post("/pengaturan")
 def settings_save(gemini_key: str = Form(""), groq_key: str = Form(""), voice_engine: str = Form("edge"),
                   edge_voice: str = Form("id-ID-GadisNeural"), shopee_app_id: str = Form(""), shopee_secret: str = Form(""), hf_key: str = Form(""),
-                  hf_model: str = Form(""), use_claude: str = Form("0")):
+                  hf_model: str = Form(""), use_claude: str = Form("0"), el_key: str = Form(""), el_voice: str = Form("")):
     c = load()
     for sec, key, val in (("ai", "gemini_key", gemini_key), ("ai", "groq_key", groq_key),
                           ("voice", "engine", voice_engine), ("voice", "edge_voice", edge_voice),
                           ("shopee", "app_id", shopee_app_id), ("shopee", "secret", shopee_secret),
-                          ("higgsfield", "key", hf_key), ("higgsfield", "model", hf_model), ("ai", "use_claude", use_claude)):
+                          ("higgsfield", "key", hf_key), ("higgsfield", "model", hf_model), ("ai", "use_claude", use_claude),
+                          ("voice", "elevenlabs_key", el_key), ("voice", "elevenlabs_voice", el_voice)):
         val = val.strip()
-        if val == "••••" or val == str(c[sec][key]) or (key == "model" and not val):
+        if val == "••••" or val == str(c[sec][key]) or (key in ("model", "elevenlabs_voice") and not val):
             continue
         set_value(sec, key, val)
     return _go("/pengaturan?ok=1")

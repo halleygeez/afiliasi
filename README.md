@@ -29,6 +29,12 @@ Menu **Video Viral**: tempel link TikTok/Shorts (atau minta Claude Code mencarik
 (faster-whisper small, CPU), dihitung hook, durasi, tempo bicara, ganti adegan, hashtag. Ringkasannya jadi **panduan gaya** yang
 otomatis dipakai saat menulis naskah (Claude/Gemini/Groq/Ollama). Video hanya dipelajari, tidak disimpan.
 
+## Mengikuti referensi "faceless channel pakai Claude" (v0.5)
+- Naskah: kalimat pertama "pattern interrupt" (tanpa salam basa-basi), satu rasa penasaran di tengah, gaya ngobrol.
+- 3 hook alternatif per naskah + tombol "buat 3 video, beda hook"; menu Hasil menampilkan hook mana yang paling ditonton (uji CTR).
+- Naskah massal: 10 produk teratas sekaligus (batch).
+- Cover/thumbnail otomatis (cover.jpg) dan suara ElevenLabs opsional.
+
 ## Fitur
 - **Produk**: tambah manual, import CSV (Shopee Affiliate, FindNiche, EchoTik, Kalodata, Google Sheets), atau cari lewat
   Shopee Affiliate Open API (setelah akun affiliate disetujui). Skor 0-100: harga Rp25-150 rb, komisi ≥10%, rating ≥4,7, terjual.

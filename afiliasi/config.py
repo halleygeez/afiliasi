@@ -38,6 +38,9 @@ DEFAULTS: dict = {
         "edge_voice": "id-ID-GadisNeural",  # or id-ID-ArdiNeural (male)
         "rate": "+8%",
         "say_voice": "Damayanti",
+        "elevenlabs_key": "",  # paid, most natural voice (Starter plan allows commercial use)
+        "elevenlabs_voice": "21m00Tcm4TlvDq8ikWAM",  # voice id from the ElevenLabs Voice Library
+        "elevenlabs_model": "eleven_multilingual_v2",
         "original_audio_volume": 0.25,  # sound from your own recording, under the voice-over
     },
     "video": {

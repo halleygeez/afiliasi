@@ -37,7 +37,13 @@ Aturan WAJIB (melanggar = akun kena sanksi):
 - Wajib sebut minimal 1 kekurangan atau catatan jujur.
 - Jangan arahkan ke WhatsApp/DM/luar aplikasi.
 - Hook maksimal 8 kata, harus bikin orang berhenti scroll dalam 3 detik.
-- Voice-over 45-80 kata (sekitar 20-35 detik dibaca), kecuali panduan gaya di bawah menyebut jumlah kata lain."""
+- Voice-over 45-80 kata (sekitar 20-35 detik dibaca), kecuali panduan gaya di bawah menyebut jumlah kata lain.
+Cara menahan penonton (retensi):
+- Kalimat PERTAMA adalah "pattern interrupt": fakta mengejutkan, hasil yang tak terduga, masalah yang bikin kesal,
+  atau pertanyaan besar. DILARANG membuka dengan salam/basa-basi ("halo guys", "hai semuanya", "balik lagi", "kali ini aku mau").
+- Di tengah, buka satu rasa penasaran ("tapi yang paling bikin kaget...", "dan ini yang jarang orang tahu...")
+  lalu jawab sebelum penutup.
+- Gaya ngobrol, setiap kalimat mengalir ke kalimat berikutnya, tanpa daftar kaku.""" 
 
 
 AI_RULE = """
@@ -66,6 +72,7 @@ Sudut video: {ANGLES[angle]}
 
 Balas HANYA JSON valid dengan kunci:
 "hook" (teks besar di layar 3 detik pertama, maksimal 8 kata),
+"hooks" (3 hook ALTERNATIF dengan tipe berbeda: fakta mengejutkan, pertanyaan, masalah; masing-masing maksimal 8 kata),
 "body" (naskah voice-over lengkap, dimulai dengan kalimat hook),
 "cta" (ajakan penutup 1 kalimat, contoh: "Cek keranjang kuning ya, lagi ada diskon"),
 "caption" (caption postingan 1-2 kalimat + 4-6 hashtag relevan, termasuk #racuntiktok atau #racunshopee),
@@ -177,7 +184,9 @@ def _template(p: dict, angle: str, ai: bool = False) -> dict:
     short = _short(p["name"])
     notes = [s.strip(" .-") for s in re.split(r"[\n.;]+", p.get("notes") or "") if s.strip(" .-")]
     notes = [n[0].lower() + n[1:] for n in notes]
-    hook = random.choice(HOOKS[angle]).format(short=short)
+    options = [h.format(short=short) for h in HOOKS[angle]]
+    random.shuffle(options)
+    hook, alts = options[0], options[1:]
     h = hook if hook[-1] in ".?!" else hook + "."
     neg = re.compile(r"\b(kurang|kurangnya|minus|minusnya|sayang|sayangnya|tapi|cuma)\b", re.I)
     minus_notes = [n for n in notes if neg.search(n)]
@@ -204,7 +213,7 @@ def _template(p: dict, angle: str, ai: bool = False) -> dict:
       }[angle]
     tag = re.sub(r"[^a-z0-9]", "", short.lower())[:20]
     return {
-        "hook": hook, "body": body, "cta": "Cek keranjang kuning ya, siapa tahu lagi diskon.",
+        "hook": hook, "hooks": alts, "body": body, "cta": "Cek keranjang kuning ya, siapa tahu lagi diskon.",
         "caption": f"{hook} 👀 #racuntiktok #racunshopee #rekomendasi #{tag or 'barangviral'} #affiliate",
         "shots": ["Close-up produk di meja (2 detik)", "Tangan buka paket / ambil produk",
                   "Tunjukkan detail: tekstur, tombol, ukuran di tangan", "Produk dipakai langsung",
@@ -215,8 +224,18 @@ def _template(p: dict, angle: str, ai: bool = False) -> dict:
 PERSONAL = r"\b(aku|saya) (udah|sudah|baru) (coba|pakai|pake|beli)|\bpengalaman(ku| aku| saya)\b|seminggu (aku|saya) pakai"
 
 
+GREETING = r"^\s*(halo|hai|hi|hallo|assalamualaikum|selamat (pagi|siang|sore|malam)|balik lagi|kali ini aku|welcome)\b"
+
+
+def blocking(warnings: list[str]) -> bool:
+    """Warnings that must be fixed before a video is made (advice and AI-engine notes are not)."""
+    return any(not (w.startswith("AI (") or w.startswith("Saran")) for w in warnings)
+
+
 def check(text: str, ai: bool = False) -> list[str]:
     out = []
+    if re.search(GREETING, text, re.I):
+        out.append("Saran: jangan buka dengan salam. Kalimat pertama harus langsung bikin penasaran.")
     if ai:
         m = re.search(PERSONAL, text, re.I)
         if m:
@@ -235,7 +254,11 @@ def _parse(raw: str) -> dict:
     shots = d.get("shots") or []
     if isinstance(shots, str):
         shots = [s for s in shots.splitlines() if s.strip()]
+    alts = d.get("hooks") or []
+    if isinstance(alts, str):
+        alts = [a for a in alts.splitlines() if a.strip()]
     return {"hook": str(d.get("hook", "")).strip(), "body": str(d.get("body", "")).strip(),
+            "hooks": [str(a).strip(" -•") for a in alts][:3],
             "cta": str(d.get("cta", "")).strip(), "caption": str(d.get("caption", "")).strip(),
             "shots": [str(s).strip(" -•") for s in shots]}
 
@@ -260,5 +283,5 @@ def write(cfg: dict, product: dict, angle: str, ai: bool = False) -> dict:
     s["angle"] = angle
     if ai:
         s["shots"] = ["(video AI dari foto produk: tidak perlu rekam)"]
-    s["warnings"] = check(" ".join([s["hook"], s["body"], s["cta"], s["caption"]]), ai) + ([note] if note else [])
+    s["warnings"] = check(" ".join([s["body"], s["hook"], s["cta"], s["caption"]]), ai) + ([note] if note else [])
     return s

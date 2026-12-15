@@ -147,7 +147,8 @@ def make(cfg: dict, video_id: int, clips: list[Path], work: Path) -> Path:
 
     stage("Menempel suara dan subtitle")
     ass = work / "subs.ass"
-    write_ass(ass, cfg, s["hook"], chunks, total)
+    hook = v.get("hook") or s["hook"]
+    write_ass(ass, cfg, hook, chunks, total)
     fd = _fonts_dir(cfg)
     sub = f"subtitles=subs.ass" + (f":fontsdir='{fd}'" if fd else "")
     vol = float(cfg["voice"]["original_audio_volume"])
@@ -161,6 +162,10 @@ def make(cfg: dict, video_id: int, clips: list[Path], work: Path) -> Path:
     dest = folder / "video.mp4"
     shutil.copy(final, dest)
     _ff(["-ss", "1", "-i", str(dest), "-frames:v", "1", "-vf", "scale=360:-1", str(folder / "thumb.jpg")])
+    try:
+        make_cover(base, hook, folder / "cover.jpg")  # frame without burned-in subtitles
+    except Exception:  # noqa: BLE001  the cover is a bonus, never fail the video for it
+        pass
     shots = json.loads(s["shots"] or "[]")
     (folder / "caption.txt").write_text(
         f"CAPTION (salin ke TikTok / Shopee Video):\n{s['caption']}\n\n"
@@ -175,6 +180,23 @@ def make(cfg: dict, video_id: int, clips: list[Path], work: Path) -> Path:
         f"NASKAH:\n{s['body']} {s['cta']}\n\nADEGAN YANG DIREKAM:\n" + "\n".join(f"- {x}" for x in shots) + "\n",
         encoding="utf-8")
     return dest
+
+
+def make_cover(video: Path, hook: str, out: Path) -> None:
+    """Cover / thumbnail: a frame from the video with the hook in big text (for Shopee Video, YouTube, TikTok cover)."""
+    from .ai_video import FONTS, _wrap
+    font = next((f for f in FONTS if Path(f).exists()), "")
+    fnt = f":fontfile='{font}'" if font else ""
+    txt = out.with_suffix(".txt")
+    txt.write_text("\n".join(_wrap(hook.upper(), 13)[:4]), encoding="utf-8")
+    vf = (f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.12,"
+          f"drawtext=textfile='{txt}'{fnt}:fontsize=118:line_spacing=20:fontcolor=white:borderw=10:bordercolor=black:"
+          f"x=(w-tw)/2:y=(h-th)/2,drawbox=x=0:y=ih-200:w=iw:h=120:color=0xFFE600@0.95:t=fill,"
+          f"drawtext=text='CEK KERANJANG KUNING'{fnt}:fontsize=60:fontcolor=black:x=(w-tw)/2:y=h-175")
+    try:
+        _ff(["-ss", "1.5", "-i", str(video), "-frames:v", "1", "-vf", vf, "-q:v", "3", str(out)])
+    finally:
+        txt.unlink(missing_ok=True)
 
 
 def _final(work: Path, base: Path, voice_wav: Path, sub: str, vol: float, total: float, vc: dict) -> None:

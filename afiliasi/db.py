@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS scripts (
   product_id INTEGER,
   angle TEXT DEFAULT '',
   hook TEXT DEFAULT '',
+  hooks TEXT DEFAULT '[]',        -- alternative hooks to test
   body TEXT DEFAULT '',
   cta TEXT DEFAULT '',
   caption TEXT DEFAULT '',
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS videos (
   script_id INTEGER,
   kind TEXT DEFAULT 'rekaman',    -- rekaman (own footage) | higgsfield | gratis (full AI)
   auto INTEGER DEFAULT 0,         -- made by Autopilot
+  hook TEXT DEFAULT '',           -- hook used in this video (hook test), '' = the script's hook
   status TEXT DEFAULT 'antri',    -- antri | proses | siap | gagal | diposting
   stage TEXT DEFAULT '',
   error TEXT DEFAULT '',
@@ -66,9 +68,10 @@ def init(data_dir: Path) -> None:
     _path = Path(data_dir) / "afiliasi.db"
     with _conn() as c:
         c.executescript(SCHEMA)
-        for col, ddl in (("kind", "TEXT DEFAULT 'rekaman'"), ("auto", "INTEGER DEFAULT 0")):
+        for table, col, ddl in (("videos", "kind", "TEXT DEFAULT 'rekaman'"), ("videos", "auto", "INTEGER DEFAULT 0"),
+                                ("scripts", "hooks", "TEXT DEFAULT '[]'"), ("videos", "hook", "TEXT DEFAULT ''")):
             try:
-                c.execute(f"ALTER TABLE videos ADD COLUMN {col} {ddl}")
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
             except sqlite3.OperationalError:
                 pass
         # a video that was being made when the app was closed will never finish

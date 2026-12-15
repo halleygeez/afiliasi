@@ -3,7 +3,10 @@
 <div class="card" style="border-color:var(--acc)">
   <h2 style="margin-top:0">Cari produk otomatis</h2>
   <p>Satu klik: Claude meriset produk yang lagi laris, mengisi datanya, memberi skor, dan mencari foto produknya. Kamu tidak perlu mengetik apa pun.</p>
-  <form method="post" action="/produk/otomatis"><button {% if busy %}disabled{% endif %}>{{ "Sedang mencari..." if busy else "Cari produk otomatis" }}</button></form>
+  <div class="row">
+    <form method="post" action="/produk/otomatis"><button {% if busy %}disabled{% endif %}>{{ "Sedang mencari..." if busy else "Cari produk otomatis" }}</button></form>
+    <form method="post" action="/produk/naskah-massal"><button class="ghost">Buat naskah massal (10 produk teratas)</button></form>
+  </div>
   {% if ap.last %}<p class="muted">{{ ap.when }}: {{ ap.last }}</p>{% endif %}
 </div>
 <div class="card">

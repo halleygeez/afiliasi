@@ -20,6 +20,9 @@
   <label style="margin-left:24px">Suara: <select name="edge_voice">
     {% for v, n in [("id-ID-GadisNeural","Gadis (perempuan)"),("id-ID-ArdiNeural","Ardi (laki-laki)")] %}<option value="{{ v }}" {% if c.voice.edge_voice == v %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
   <label><input type="radio" name="voice_engine" value="say" {% if c.voice.engine == "say" %}checked{% endif %}> Suara bawaan Mac "Damayanti" (offline)</label>
+  <label><input type="radio" name="voice_engine" value="elevenlabs" {% if c.voice.engine == "elevenlabs" %}checked{% endif %}> ElevenLabs (paling natural, berbayar mulai $6/bulan)</label>
+  <label style="margin-left:24px">Kunci ElevenLabs <input name="el_key" value="{{ '••••' if c.voice.elevenlabs_key else '' }}" style="width:100%" autocomplete="off"></label>
+  <label style="margin-left:24px">Voice ID <span class="muted">(pilih suara bahasa Indonesia di Voice Library ElevenLabs)</span> <input name="el_voice" value="{{ c.voice.elevenlabs_voice }}" style="width:100%"></label>
 </div>
 <div class="card">
   <h2 style="margin-top:0">Higgsfield (video AI berbayar)</h2>

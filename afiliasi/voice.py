@@ -36,6 +36,26 @@ def _say(text: str, out: Path, cfg: dict) -> None:
     out.with_suffix(".aiff").rename(out)
 
 
+def _elevenlabs(text: str, out: Path, cfg: dict) -> None:
+    import json as _json
+    import ssl
+    import urllib.request
+    v = cfg["voice"]
+    if not v.get("elevenlabs_key"):
+        raise RuntimeError("Kunci ElevenLabs belum diisi di Pengaturan.")
+    try:
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    except Exception:  # noqa: BLE001
+        ctx = ssl.create_default_context()
+    req = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{v['elevenlabs_voice']}?output_format=mp3_44100_128",
+        data=_json.dumps({"text": text, "model_id": v.get("elevenlabs_model", "eleven_multilingual_v2")}).encode(),
+        headers={"xi-api-key": v["elevenlabs_key"], "Content-Type": "application/json", "Accept": "audio/mpeg"})
+    with urllib.request.urlopen(req, timeout=120, context=ctx) as r:
+        out.write_bytes(r.read())
+
+
 def _test(text: str, out: Path, cfg: dict) -> None:
     secs = max(1.0, len(text.split()) / 2.6)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}",
@@ -44,7 +64,7 @@ def _test(text: str, out: Path, cfg: dict) -> None:
 
 def speak(cfg: dict, text: str, workdir: Path, words_per_chunk: int = 3) -> tuple[Path, list[tuple[float, float, str]]]:
     engine = cfg["voice"]["engine"]
-    fn = {"edge": _edge, "say": _say, "test": _test}[engine]
+    fn = {"edge": _edge, "say": _say, "elevenlabs": _elevenlabs, "test": _test}[engine]
     workdir.mkdir(parents=True, exist_ok=True)
     parts, chunks, t = [], [], 0.0
     gap = 0.12
@@ -53,8 +73,8 @@ def speak(cfg: dict, text: str, workdir: Path, words_per_chunk: int = 3) -> tupl
         try:
             fn(s, f, cfg)
         except Exception as e:  # noqa: BLE001
-            if engine == "edge":
-                raise RuntimeError(f"Suara Microsoft (edge-tts) gagal: {e}. Cek internet, atau ganti suara ke 'say' di Pengaturan.") from e
+            if engine in ("edge", "elevenlabs"):
+                raise RuntimeError(f"Suara {engine} gagal: {e}. Cek internet/kunci, atau ganti suara ke 'say' (suara Mac) di Pengaturan.") from e
             raise
         d = duration(f)
         parts.append(f)

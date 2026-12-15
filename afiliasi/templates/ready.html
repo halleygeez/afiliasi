@@ -12,7 +12,7 @@
 <div class="card" id="v{{ v.id }}" style="display:grid;grid-template-columns:200px 1fr;gap:18px">
   <div>
     <video controls preload="none" poster="/video/{{ v.id }}/thumb" src="/video/{{ v.id }}/file"></video>
-    <p><a href="/video/{{ v.id }}/file?download=1"><button>Download</button></a></p>
+    <p><a href="/video/{{ v.id }}/file?download=1"><button>Download</button></a> <a href="/video/{{ v.id }}/cover"><button class="ghost" style="font-size:13px">Cover</button></a></p>
     <form method="post" action="/video/{{ v.id }}/folder"><button class="ghost" style="font-size:13px">Buka folder (AirDrop)</button></form>
   </div>
   <div>

@@ -50,6 +50,7 @@
 <div class="card" id="s{{ s.id }}">
   <div class="row" style="justify-content:space-between"><b>Naskah #{{ s.id }} · {{ s.angle }}</b><span class="muted">{{ s.engine }}</span></div>
   {% for w in warns %}<p class="warnbox">⚠ {{ w }}</p>{% endfor %}
+  {% set alts = s.hooks|fromjson %}
   <form method="post" action="/naskah/{{ s.id }}/edit">
     <label>Hook (teks besar 3 detik pertama) <input name="hook" value="{{ s.hook }}" style="width:100%"></label>
     <label>Voice-over <textarea name="body" rows="4" style="width:100%">{{ s.body }}</textarea></label>
@@ -57,12 +58,16 @@
     <label>Caption <textarea name="caption" rows="2" style="width:100%">{{ s.caption }}</textarea></label>
     <div class="row" style="margin-top:8px"><button class="ghost">Simpan perubahan</button></div>
   </form>
+  {% if alts %}<div class="muted" style="margin-top:8px">Hook lain untuk diuji:</div>{% endif %}
+  {% for h in alts %}<form method="post" action="/naskah/{{ s.id }}/hook" class="row" style="margin:4px 0"><input type="hidden" name="hook" value="{{ h }}">
+    <span style="flex:1">"{{ h }}"</span><button class="ghost" style="font-size:12px;padding:4px 10px">Pakai hook ini</button></form>{% endfor %}
   <p style="margin-bottom:4px"><b>Adegan yang direkam (HP tegak, tangan saja):</b></p>
   <ol style="margin-top:0">{% for x in s.shots|fromjson %}<li>{{ x }}</li>{% endfor %}</ol>
   <form method="post" action="/naskah/{{ s.id }}/ai" class="row" style="margin-bottom:10px">
     <b>Full AI:</b>
     <button name="engine" value="gratis" class="ghost">Buat video dari foto (gratis)</button>
     <button name="engine" value="higgsfield" {% if not hf %}disabled title="Isi kunci Higgsfield di Pengaturan"{% endif %}>Buat video Higgsfield (berbayar)</button>
+    {% if alts %}<label style="margin:0"><input type="checkbox" name="test" value="1"> buat 3 video, beda hook (uji hook mana yang paling ditonton)</label>{% endif %}
   </form>
   <details><summary class="muted">atau pakai rekaman HP sendiri</summary>
   <form method="post" action="/naskah/{{ s.id }}/video" enctype="multipart/form-data" class="row"

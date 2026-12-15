@@ -9,4 +9,11 @@
     <td>{% if r.orders > 0 %}<span class="pill done">lanjutkan, buat sudut baru</span>{% elif r.n >= 5 %}<span class="pill error">ganti produk</span>{% else %}<span class="pill">coba {{ 5 - r.n }} video lagi</span>{% endif %}</td></tr>{% endfor %}
   </table>{% endif %}
 </div>
+<div class="card">
+  <h2 style="margin-top:0">Uji hook</h2>
+  <p class="muted">Hook mana yang paling banyak ditonton? Pakai pola hook teratas untuk video berikutnya.</p>
+  {% if not hooks %}<p class="muted">Belum ada data.</p>{% else %}
+  <table><tr><th>Hook</th><th>Produk</th><th>Views</th><th>Pesanan</th></tr>
+  {% for h in hooks %}<tr><td>"{{ h.hook }}"</td><td class="muted">{{ h.pname }}</td><td>{{ h.views }}</td><td>{{ h.orders }}</td></tr>{% endfor %}</table>{% endif %}
+</div>
 {% endblock %}
