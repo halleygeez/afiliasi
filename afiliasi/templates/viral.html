@@ -35,6 +35,11 @@
   {% for r in rows %}<tr>
     <td style="max-width:420px"><a href="{{ r.url }}" target="_blank">{{ (r.title or r.url)[:80] }}</a>
       {% if r.hook %}<div class="muted">Hook: "{{ r.hook }}"</div>{% endif %}
+      {% if r.transcript %}<details><summary class="muted">Lihat transkrip</summary>
+        <textarea id="tr{{ r.id }}" rows="6" style="width:100%">{{ r.title }}
+
+{{ r.transcript }}</textarea>
+        <button type="button" class="ghost" onclick="cp('tr{{ r.id }}', this)">Salin transkrip</button></details>{% endif %}
       {% if r.error %}<div class="err">{{ r.error }}</div>{% endif %}</td>
     <td><span class="pill {{ 'done' if r.status=='selesai' else ('error' if r.status=='gagal' else 'running') }}">{{ r.status }}</span></td>
     <td class="muted">{% if r.status == 'selesai' %}{{ "{:,}".format(r.views).replace(",", ".") }} views · {{ r.duration|round|int }} dtk · {{ r.wps }} kata/dtk · {{ r.cuts }} adegan/10dtk{% endif %}</td>

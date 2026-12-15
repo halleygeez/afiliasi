@@ -74,7 +74,7 @@ def _transcribe(video: Path, work: Path) -> tuple[str, float, float]:
     """Returns (text, words per second, first speech second)."""
     global _model
     wav = work / "a.wav"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-t", "120", "-ac", "1", "-ar", "16000", str(wav)],
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-t", "300", "-ac", "1", "-ar", "16000", str(wav)],
                    check=True)
     from faster_whisper import WhisperModel
     if _model is None:
@@ -120,7 +120,7 @@ def study(vid: int, data_dir: Path) -> None:
             text, wps, first = "", 0.0, -1.0
         db.update("viral", vid, status="selesai", title=title, uploader=info.get("uploader") or info.get("channel") or "",
                   views=int(info.get("view_count") or 0), likes=int(info.get("like_count") or 0), duration=dur,
-                  hashtags=tags, transcript=text[:3000], hook=_hook(text, title), wps=round(wps, 2),
+                  hashtags=tags, transcript=text[:8000], hook=_hook(text, title), wps=round(wps, 2),
                   cuts=_cuts(video, dur), first_text_at=round(first, 1))
     except Exception as e:  # noqa: BLE001
         db.update("viral", vid, status="gagal", error=str(e)[:400])
